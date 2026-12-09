@@ -1,0 +1,135 @@
+package com.bookshop.services;
+
+import com.bookshop.auth.AuthController;
+import com.bookshop.auth.CredentialStoreService;
+import com.sap.cds.ql.CQL;
+import com.sap.cds.ql.Predicate;
+import com.sap.cds.ql.Select;
+import com.sap.cds.ql.cqn.CqnPredicate;
+import com.sap.cds.ql.cqn.CqnSelect;
+import com.sap.cds.services.ErrorStatuses;
+import com.sap.cds.services.EventContext;
+import com.sap.cds.services.ServiceException;
+import com.sap.cds.services.cds.CdsCreateEventContext;
+import com.sap.cds.services.cds.CdsReadEventContext;
+import com.sap.cds.services.cds.CqnService;
+import com.sap.cds.services.handler.EventHandler;
+import com.sap.cds.services.handler.annotations.Before;
+import com.sap.cds.services.handler.annotations.On;
+import com.sap.cds.services.handler.annotations.ServiceName;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Customer-facing service handler supporting book browsing, user-scoped ordering, cancellation, and invoice generation.
+ */
+@Component
+@ServiceName("bookshop.CustomerService")
+public class CustomerServiceHandler implements EventHandler {
+
+    private final BookshopDomainService domain;
+    private final CredentialStoreService credentialStore;
+
+    public CustomerServiceHandler(BookshopDomainService domain, CredentialStoreService credentialStore) {
+        this.domain = domain;
+        this.credentialStore = credentialStore;
+    }
+
+    @Before(event = CqnService.EVENT_READ, entity = "bookshop.CustomerService.Orders")
+    public void scopeOrdersToCurrentUser(CdsReadEventContext context) {
+        String username = currentSessionUsername();
+        if (username == null) {
+            return;
+        }
+        CqnSelect cqn = context.getCqn();
+        Predicate ownerFilter = CQL.get("createdBy").eq(username);
+        Optional<CqnPredicate> existingWhere = cqn.where();
+        CqnPredicate combined = existingWhere.isPresent()
+            ? CQL.and(existingWhere.get(), ownerFilter)
+            : ownerFilter;
+        context.setCqn(Select.copy(cqn).where(combined));
+    }
+
+    @Before(event = CqnService.EVENT_CREATE, entity = "bookshop.CustomerService.Orders")
+    @Transactional
+    public void validateAndReduceStock(CdsCreateEventContext context) {
+        var entries = context.getCqn().entries();
+        if (entries.isEmpty()) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Order payload is missing");
+        }
+        Map<String, Object> data = entries.get(0);
+        UUID bookId = BookshopDomainService.parseUuid(data.get("book_ID"), "Book ID");
+        int quantity = BookshopDomainService.parsePositiveInt(data.get("quantity"), "Quantity");
+
+        BookshopDomainService.OrderOwnerContext owner = BookshopDomainService.OrderOwnerContext.fromSession(credentialStore);
+        Map<String, Object> prepared = domain.reserveBookAndPrepareOrder(context.getModel(), bookId, quantity, owner);
+        data.put("totalAmount", prepared.get("totalAmount"));
+        data.put("currency", prepared.get("currency"));
+        data.put("status", prepared.get("status"));
+        data.put("createdBy", prepared.get("createdBy"));
+        data.put("customerName", prepared.get("customerName"));
+        data.put("deliveryAddress", prepared.get("deliveryAddress"));
+        data.put("deliveryZone", prepared.get("deliveryZone"));
+        data.put("paymentTerms", prepared.get("paymentTerms"));
+        data.put("customerReference", prepared.get("customerReference"));
+        data.put("invoiceStatus", prepared.get("invoiceStatus"));
+    }
+
+    @On(event = "orderBook", entity = "bookshop.CustomerService.Books")
+    @Transactional
+    public void orderBook(EventContext context) {
+        UUID bookId = BookshopDomainService.extractBoundEntityId(context, null, "Book ID");
+        int quantity = BookshopDomainService.parsePositiveInt(context.get("quantity"), "Quantity");
+
+        BookshopDomainService.OrderOwnerContext owner = BookshopDomainService.OrderOwnerContext.fromSession(credentialStore);
+        Map<String, Object> createdOrder = domain.createOrder(context.getModel(), bookId, quantity, owner);
+        context.getMessages().success(
+            String.format("Order confirmed for %d unit(s) (Total: %s %s).",
+                quantity, createdOrder.get("totalAmount"), createdOrder.get("currency"))
+        );
+        context.put("result", createdOrder);
+        context.setCompleted();
+    }
+
+    @On(event = "cancelOrder", entity = "bookshop.CustomerService.Orders")
+    @Transactional
+    public void cancelOrder(EventContext context) {
+        UUID orderId = BookshopDomainService.extractBoundEntityId(context, context.get("order_ID"), "Order ID");
+        domain.cancelOrder(context.getModel(), orderId);
+        context.getMessages().success("Order cancelled and stock restored.");
+        context.setCompleted();
+    }
+
+    @On(event = "generateInvoice", entity = "bookshop.CustomerService.Orders")
+    @Transactional
+    public void generateInvoice(EventContext context) {
+        UUID orderId = BookshopDomainService.extractBoundEntityId(context, null, "Order ID");
+        String username = currentSessionUsername();
+        Map<String, Object> invoiced = domain.generateInvoice(
+            context.getModel(),
+            orderId,
+            username,
+            username != null,
+            null
+        );
+        context.put("result", invoiced);
+        context.setCompleted();
+    }
+
+    private static String currentSessionUsername() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            HttpSession session = attrs.getRequest().getSession(false);
+            if (session != null && session.getAttribute(AuthController.SESSION_USER) != null) {
+                return session.getAttribute(AuthController.SESSION_USER).toString();
+            }
+        }
+        return null;
+    }
+}

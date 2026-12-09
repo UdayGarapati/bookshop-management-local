@@ -1,0 +1,2257 @@
+{
+  "namespace": "bookshop",
+  "definitions": {
+    "bookshop.Books": {
+      "kind": "entity",
+      "elements": {
+        "ID": {
+          "@title": "Book ID",
+          "key": true,
+          "type": "cds.UUID",
+          "@Common.Label": "Book ID"
+        },
+        "title": {
+          "@title": "Title",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Title"
+        },
+        "author": {
+          "@title": "Author",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Author"
+        },
+        "stock": {
+          "@title": "Available Stock",
+          "type": "cds.Integer",
+          "@Common.Label": "Available Stock"
+        },
+        "price": {
+          "@title": "Price",
+          "@Measures.ISOCurrency": {
+            "=": "currency"
+          },
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2,
+          "@Common.Label": "Price"
+        },
+        "currency": {
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "default": {
+            "val": "EUR"
+          },
+          "@Common.Label": "Currency"
+        },
+        "orders": {
+          "type": "cds.Association",
+          "cardinality": {
+            "max": "*"
+          },
+          "target": "bookshop.Orders",
+          "on": [
+            {
+              "ref": [
+                "orders",
+                "book"
+              ]
+            },
+            "=",
+            {
+              "ref": [
+                "$self"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "bookshop.Orders": {
+      "kind": "entity",
+      "elements": {
+        "ID": {
+          "@title": "Order ID",
+          "key": true,
+          "type": "cds.UUID",
+          "@Common.Label": "Order ID"
+        },
+        "book": {
+          "@title": "Book",
+          "type": "cds.Association",
+          "target": "bookshop.Books",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "book_ID"
+            }
+          ],
+          "@Common.Label": "Book"
+        },
+        "book_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "book",
+          "@title": "Book",
+          "@Common.Label": "Book"
+        },
+        "quantity": {
+          "@title": "Quantity",
+          "type": "cds.Integer",
+          "@Common.Label": "Quantity"
+        },
+        "orderDate": {
+          "@cds.on.insert": {
+            "=": "$now"
+          },
+          "@title": "Order Date",
+          "type": "cds.DateTime",
+          "@Core.Computed": true,
+          "@Common.Label": "Order Date"
+        },
+        "status": {
+          "@title": "Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "PENDING"
+          },
+          "@Common.Label": "Status"
+        },
+        "totalAmount": {
+          "@title": "Total Amount",
+          "@Measures.ISOCurrency": {
+            "=": "currency"
+          },
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2,
+          "@Common.Label": "Total Amount"
+        },
+        "currency": {
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "default": {
+            "val": "EUR"
+          },
+          "@Common.Label": "Currency"
+        },
+        "createdBy": {
+          "@title": "Ordered By",
+          "type": "cds.String",
+          "length": 80,
+          "@Common.Label": "Ordered By"
+        },
+        "customerName": {
+          "@title": "Customer Name",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Customer Name"
+        },
+        "deliveryAddress": {
+          "@title": "Delivery Address",
+          "type": "cds.String",
+          "length": 400,
+          "@Common.Label": "Delivery Address"
+        },
+        "deliveryZone": {
+          "@title": "Zone",
+          "type": "cds.String",
+          "length": 100,
+          "default": {
+            "val": "Standard Delivery"
+          },
+          "@Common.Label": "Zone"
+        },
+        "paymentTerms": {
+          "@title": "Payment Terms",
+          "type": "cds.String",
+          "length": 80,
+          "default": {
+            "val": "Immediate Payment"
+          },
+          "@Common.Label": "Payment Terms"
+        },
+        "customerReference": {
+          "@title": "Customer Reference",
+          "type": "cds.String",
+          "length": 100,
+          "@Common.Label": "Customer Reference"
+        },
+        "invoiceNumber": {
+          "@title": "Invoice No.",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Invoice No."
+        },
+        "deliveryNoteNo": {
+          "@title": "Delivery Note No.",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Delivery Note No."
+        },
+        "invoicedAt": {
+          "@title": "Invoice Date",
+          "type": "cds.DateTime",
+          "@Common.Label": "Invoice Date"
+        },
+        "invoiceStatus": {
+          "@title": "Invoice Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "NOT_GENERATED"
+          },
+          "@Common.Label": "Invoice Status"
+        }
+      }
+    },
+    "bookshop.CatalogService": {
+      "@source": "../db/schema.cds",
+      "kind": "service",
+      "@path": "/catalog"
+    },
+    "bookshop.CatalogService.Books": {
+      "kind": "entity",
+      "@UI.CreateHidden": true,
+      "@UI.UpdateHidden": false,
+      "@UI.DeleteHidden": true,
+      "@UI.HeaderInfo.TypeName": "Book",
+      "@UI.HeaderInfo.TypeNamePlural": "Books Inventory",
+      "@UI.HeaderInfo.Title.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Title.Value": {
+        "=": "title"
+      },
+      "@UI.HeaderInfo.Description.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Description.Value": {
+        "=": "author"
+      },
+      "@UI.SelectionFields": [
+        {
+          "=": "title"
+        },
+        {
+          "=": "author"
+        },
+        {
+          "=": "stockStatus"
+        },
+        {
+          "=": "currency"
+        }
+      ],
+      "@UI.PresentationVariant.SortOrder": [
+        {
+          "$Type": "Common.SortOrderType",
+          "Property": {
+            "=": "title"
+          },
+          "Descending": false
+        }
+      ],
+      "@UI.PresentationVariant.Visualizations": [
+        "@UI.LineItem"
+      ],
+      "@UI.LineItem": [
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CatalogService.increaseStock",
+          "Label": "Increase Stock",
+          "Inline": true,
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CatalogService.orderBook",
+          "Label": "Order Book",
+          "Inline": true,
+          "@UI.Importance": {
+            "#": "Medium"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "title"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "author"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "price"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stock"
+          },
+          "Criticality": {
+            "=": "criticality"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stockStatus"
+          },
+          "Criticality": {
+            "=": "criticality"
+          },
+          "CriticalityRepresentation": {
+            "#": "WithIcon"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        }
+      ],
+      "@UI.Identification": [
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CatalogService.increaseStock",
+          "Label": "Increase Stock",
+          "Determining": false
+        },
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CatalogService.orderBook",
+          "Label": "Order Book",
+          "Determining": false
+        }
+      ],
+      "@UI.DataPoint#Price.Value": {
+        "=": "price"
+      },
+      "@UI.DataPoint#Price.Title": "Price",
+      "@UI.DataPoint#Stock.Value": {
+        "=": "stock"
+      },
+      "@UI.DataPoint#Stock.Title": "Available Stock",
+      "@UI.DataPoint#Stock.Criticality": {
+        "=": "criticality"
+      },
+      "@UI.DataPoint#Availability.Value": {
+        "=": "stockStatus"
+      },
+      "@UI.DataPoint#Availability.Title": "Availability",
+      "@UI.DataPoint#Availability.Criticality": {
+        "=": "criticality"
+      },
+      "@UI.HeaderFacets": [
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "PriceFacet",
+          "Target": "@UI.DataPoint#Price"
+        },
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "StockFacet",
+          "Target": "@UI.DataPoint#Stock"
+        },
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "AvailabilityFacet",
+          "Target": "@UI.DataPoint#Availability"
+        }
+      ],
+      "@UI.FieldGroup#GeneralInfo.Label": "Book Details & Stock Count",
+      "@UI.FieldGroup#GeneralInfo.Data": [
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "ID"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "title"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "author"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "price"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "currency"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stock"
+          },
+          "Criticality": {
+            "=": "criticality"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stockStatus"
+          },
+          "Criticality": {
+            "=": "criticality"
+          }
+        }
+      ],
+      "@UI.Facets": [
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "GeneralInfoFacet",
+          "Label": "General Information",
+          "Target": "@UI.FieldGroup#GeneralInfo"
+        },
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "OrdersFacet",
+          "Label": "Orders",
+          "Target": "orders/@UI.LineItem"
+        }
+      ],
+      "elements": {
+        "ID": {
+          "@Common.Label": "Book ID",
+          "@Common.FieldControl": {
+            "#": "ReadOnly"
+          },
+          "@title": "Book ID",
+          "key": true,
+          "type": "cds.UUID"
+        },
+        "title": {
+          "@Common.Label": "Title",
+          "@Common.FieldControl": {
+            "#": "ReadOnly"
+          },
+          "@title": "Title",
+          "type": "cds.String",
+          "length": 255
+        },
+        "author": {
+          "@Common.Label": "Author",
+          "@Common.FieldControl": {
+            "#": "ReadOnly"
+          },
+          "@title": "Author",
+          "type": "cds.String",
+          "length": 255
+        },
+        "stock": {
+          "@Common.Label": "Available Stock",
+          "@title": "Available Stock",
+          "type": "cds.Integer"
+        },
+        "price": {
+          "@Common.Label": "Price",
+          "@Measures.ISOCurrency": {
+            "=": "currency"
+          },
+          "@Common.FieldControl": {
+            "#": "ReadOnly"
+          },
+          "@title": "Price",
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2
+        },
+        "currency": {
+          "@Common.Label": "Currency",
+          "@Common.FieldControl": {
+            "#": "ReadOnly"
+          },
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "default": {
+            "val": "EUR"
+          }
+        },
+        "orders": {
+          "type": "cds.Association",
+          "cardinality": {
+            "max": "*"
+          },
+          "target": "bookshop.CatalogService.Orders",
+          "on": [
+            {
+              "ref": [
+                "orders",
+                "book"
+              ]
+            },
+            "=",
+            {
+              "ref": [
+                "$self"
+              ]
+            }
+          ]
+        },
+        "criticality": {
+          "@UI.Hidden": true,
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 3
+              },
+              "end"
+            ]
+          }
+        },
+        "stockStatus": {
+          "@title": "Availability",
+          "@Common.Label": "Availability",
+          "@Common.FieldControl": {
+            "#": "ReadOnly"
+          },
+          "@Core.Computed": true,
+          "type": "cds.String",
+          "length": 20,
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": "Out of Stock"
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": "Low Stock"
+              },
+              "else",
+              {
+                "val": "In Stock"
+              },
+              "end"
+            ]
+          }
+        }
+      },
+      "actions": {
+        "increaseStock": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/stock",
+            "_it/criticality",
+            "_it/stockStatus"
+          ],
+          "params": {
+            "quantity": {
+              "@title": "Quantity to Add",
+              "@Common.FieldControl": {
+                "#": "Mandatory"
+              },
+              "type": "cds.Integer",
+              "@Common.Label": "Quantity to Add"
+            }
+          },
+          "returns": {
+            "type": "bookshop.CatalogService.Books"
+          }
+        },
+        "orderBook": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/stock",
+            "_it/criticality",
+            "_it/stockStatus"
+          ],
+          "@Common.SideEffects.TargetEntities": [
+            {
+              "=": "_it.orders"
+            }
+          ],
+          "params": {
+            "quantity": {
+              "@title": "Quantity",
+              "@Common.FieldControl": {
+                "#": "Mandatory"
+              },
+              "type": "cds.Integer",
+              "@Common.Label": "Quantity"
+            }
+          },
+          "returns": {
+            "type": "bookshop.CatalogService.Orders"
+          }
+        }
+      },
+      "projection": {
+        "from": {
+          "ref": [
+            "bookshop.Books"
+          ]
+        },
+        "columns": [
+          "*",
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 3
+              },
+              "end"
+            ],
+            "as": "criticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          },
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": "Out of Stock"
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": "Low Stock"
+              },
+              "else",
+              {
+                "val": "In Stock"
+              },
+              "end"
+            ],
+            "as": "stockStatus",
+            "cast": {
+              "type": "cds.String",
+              "length": 20
+            }
+          }
+        ]
+      }
+    },
+    "bookshop.CatalogService.Orders": {
+      "kind": "entity",
+      "@UI.CreateHidden": true,
+      "@UI.UpdateHidden": true,
+      "@UI.DeleteHidden": true,
+      "@UI.HeaderInfo.TypeName": "Order",
+      "@UI.HeaderInfo.TypeNamePlural": "Customer Orders",
+      "@UI.HeaderInfo.Title.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Title.Value": {
+        "=": "ID"
+      },
+      "@UI.HeaderInfo.Description.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Description.Value": {
+        "=": "status"
+      },
+      "@UI.SelectionFields": [
+        {
+          "=": "status"
+        },
+        {
+          "=": "currency"
+        }
+      ],
+      "@UI.PresentationVariant.SortOrder": [
+        {
+          "$Type": "Common.SortOrderType",
+          "Property": {
+            "=": "orderDate"
+          },
+          "Descending": true
+        }
+      ],
+      "@UI.PresentationVariant.Visualizations": [
+        "@UI.LineItem"
+      ],
+      "@UI.LineItem": [
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CatalogService.cancelOrder",
+          "Label": "Cancel Order",
+          "Inline": true,
+          "@UI.Hidden": {
+            "=": "status = 'CANCELLED'",
+            "xpr": [
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              }
+            ]
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "book.title"
+          },
+          "Label": "Book Title",
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "ID"
+          },
+          "Label": "Order ID",
+          "@UI.Importance": {
+            "#": "Medium"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "quantity"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "totalAmount"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "status"
+          },
+          "Criticality": {
+            "=": "statusCriticality"
+          },
+          "CriticalityRepresentation": {
+            "#": "WithIcon"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "orderDate"
+          },
+          "@UI.Importance": {
+            "#": "Medium"
+          }
+        }
+      ],
+      "elements": {
+        "ID": {
+          "@Common.Label": "Order ID",
+          "@title": "Order ID",
+          "key": true,
+          "type": "cds.UUID"
+        },
+        "book": {
+          "@Common.Label": "Book",
+          "@title": "Book",
+          "type": "cds.Association",
+          "target": "bookshop.CatalogService.Books",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "book_ID"
+            }
+          ]
+        },
+        "book_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "book",
+          "@Common.Label": "Book",
+          "@title": "Book"
+        },
+        "quantity": {
+          "@Common.Label": "Quantity",
+          "@title": "Quantity",
+          "type": "cds.Integer"
+        },
+        "orderDate": {
+          "@Common.Label": "Order Date",
+          "@cds.on.insert": {
+            "=": "$now"
+          },
+          "@title": "Order Date",
+          "type": "cds.DateTime",
+          "@Core.Computed": true
+        },
+        "status": {
+          "@Common.Label": "Status",
+          "@title": "Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "PENDING"
+          }
+        },
+        "totalAmount": {
+          "@Common.Label": "Total Amount",
+          "@Measures.ISOCurrency": {
+            "=": "currency"
+          },
+          "@title": "Total Amount",
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2
+        },
+        "currency": {
+          "@Common.Label": "Currency",
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "default": {
+            "val": "EUR"
+          }
+        },
+        "createdBy": {
+          "@Common.Label": "Ordered By",
+          "@title": "Ordered By",
+          "type": "cds.String",
+          "length": 80
+        },
+        "customerName": {
+          "@Common.Label": "Customer Name",
+          "@title": "Customer Name",
+          "type": "cds.String",
+          "length": 150
+        },
+        "deliveryAddress": {
+          "@Common.Label": "Delivery Address",
+          "@title": "Delivery Address",
+          "type": "cds.String",
+          "length": 400
+        },
+        "deliveryZone": {
+          "@Common.Label": "Zone",
+          "@title": "Zone",
+          "type": "cds.String",
+          "length": 100,
+          "default": {
+            "val": "Standard Delivery"
+          }
+        },
+        "paymentTerms": {
+          "@Common.Label": "Payment Terms",
+          "@title": "Payment Terms",
+          "type": "cds.String",
+          "length": 80,
+          "default": {
+            "val": "Immediate Payment"
+          }
+        },
+        "customerReference": {
+          "@Common.Label": "Customer Reference",
+          "@title": "Customer Reference",
+          "type": "cds.String",
+          "length": 100
+        },
+        "invoiceNumber": {
+          "@Common.Label": "Invoice Number",
+          "@title": "Invoice No.",
+          "type": "cds.String",
+          "length": 32
+        },
+        "deliveryNoteNo": {
+          "@Common.Label": "Delivery Note No.",
+          "@title": "Delivery Note No.",
+          "type": "cds.String",
+          "length": 32
+        },
+        "invoicedAt": {
+          "@Common.Label": "Invoice Date",
+          "@title": "Invoice Date",
+          "type": "cds.DateTime"
+        },
+        "invoiceStatus": {
+          "@Common.Label": "Invoice Status",
+          "@title": "Invoice Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "NOT_GENERATED"
+          }
+        },
+        "statusCriticality": {
+          "@UI.Hidden": true,
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CONFIRMED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ]
+          }
+        },
+        "invoiceCriticality": {
+          "@UI.Hidden": true,
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "ISSUED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "VOIDED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ]
+          }
+        }
+      },
+      "actions": {
+        "cancelOrder": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/status",
+            "_it/statusCriticality",
+            "_it/invoiceStatus",
+            "_it/invoiceCriticality"
+          ],
+          "@Common.SideEffects.TargetEntities": [
+            {
+              "=": "_it.book"
+            },
+            {
+              "=": "_it.book.orders"
+            }
+          ]
+        },
+        "generateInvoice": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/invoiceNumber",
+            "_it/deliveryNoteNo",
+            "_it/invoicedAt",
+            "_it/invoiceStatus",
+            "_it/invoiceCriticality"
+          ],
+          "returns": {
+            "type": "bookshop.CatalogService.Orders"
+          }
+        }
+      },
+      "projection": {
+        "from": {
+          "ref": [
+            "bookshop.Orders"
+          ]
+        },
+        "columns": [
+          "*",
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CONFIRMED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ],
+            "as": "statusCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          },
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "ISSUED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "VOIDED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ],
+            "as": "invoiceCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          }
+        ]
+      }
+    },
+    "bookshop.CustomerService": {
+      "@source": "../db/schema.cds",
+      "kind": "service",
+      "@path": "/customer"
+    },
+    "bookshop.CustomerService.Books": {
+      "kind": "entity",
+      "@readonly": true,
+      "@UI.CreateHidden": true,
+      "@UI.UpdateHidden": true,
+      "@UI.DeleteHidden": true,
+      "@UI.HeaderInfo.TypeName": "Book",
+      "@UI.HeaderInfo.TypeNamePlural": "Books Catalog",
+      "@UI.HeaderInfo.Title.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Title.Value": {
+        "=": "title"
+      },
+      "@UI.HeaderInfo.Description.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Description.Value": {
+        "=": "author"
+      },
+      "@UI.SelectionFields": [
+        {
+          "=": "title"
+        },
+        {
+          "=": "author"
+        },
+        {
+          "=": "stockStatus"
+        },
+        {
+          "=": "currency"
+        }
+      ],
+      "@UI.PresentationVariant.SortOrder": [
+        {
+          "$Type": "Common.SortOrderType",
+          "Property": {
+            "=": "title"
+          },
+          "Descending": false
+        }
+      ],
+      "@UI.PresentationVariant.Visualizations": [
+        "@UI.LineItem"
+      ],
+      "@UI.LineItem": [
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CustomerService.orderBook",
+          "Label": "Order Book",
+          "Inline": true
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "title"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "author"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "price"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stock"
+          },
+          "Criticality": {
+            "=": "criticality"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stockStatus"
+          },
+          "Criticality": {
+            "=": "criticality"
+          },
+          "CriticalityRepresentation": {
+            "#": "WithIcon"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        }
+      ],
+      "@UI.Identification": [
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CustomerService.orderBook",
+          "Label": "Order Book",
+          "Determining": false
+        }
+      ],
+      "@UI.DataPoint#Price.Value": {
+        "=": "price"
+      },
+      "@UI.DataPoint#Price.Title": "Price",
+      "@UI.DataPoint#Stock.Value": {
+        "=": "stock"
+      },
+      "@UI.DataPoint#Stock.Title": "Available Stock",
+      "@UI.DataPoint#Stock.Criticality": {
+        "=": "criticality"
+      },
+      "@UI.DataPoint#Availability.Value": {
+        "=": "stockStatus"
+      },
+      "@UI.DataPoint#Availability.Title": "Availability",
+      "@UI.DataPoint#Availability.Criticality": {
+        "=": "criticality"
+      },
+      "@UI.HeaderFacets": [
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "PriceFacet",
+          "Target": "@UI.DataPoint#Price"
+        },
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "StockFacet",
+          "Target": "@UI.DataPoint#Stock"
+        },
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "AvailabilityFacet",
+          "Target": "@UI.DataPoint#Availability"
+        }
+      ],
+      "@UI.FieldGroup#GeneralInfo.Label": "Book Details",
+      "@UI.FieldGroup#GeneralInfo.Data": [
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "title"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "author"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "price"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "currency"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stock"
+          },
+          "Criticality": {
+            "=": "criticality"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "stockStatus"
+          },
+          "Criticality": {
+            "=": "criticality"
+          }
+        }
+      ],
+      "@UI.Facets": [
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "GeneralInfoFacet",
+          "Label": "General Information",
+          "Target": "@UI.FieldGroup#GeneralInfo"
+        },
+        {
+          "$Type": "UI.ReferenceFacet",
+          "ID": "OrdersFacet",
+          "Label": "My Orders",
+          "Target": "orders/@UI.LineItem"
+        }
+      ],
+      "elements": {
+        "ID": {
+          "@Common.Label": "Book ID",
+          "@title": "Book ID",
+          "key": true,
+          "type": "cds.UUID"
+        },
+        "title": {
+          "@Common.Label": "Title",
+          "@title": "Title",
+          "type": "cds.String",
+          "length": 255
+        },
+        "author": {
+          "@Common.Label": "Author",
+          "@title": "Author",
+          "type": "cds.String",
+          "length": 255
+        },
+        "stock": {
+          "@Common.Label": "Available Stock",
+          "@title": "Available Stock",
+          "type": "cds.Integer"
+        },
+        "price": {
+          "@Common.Label": "Price",
+          "@Measures.ISOCurrency": {
+            "=": "currency"
+          },
+          "@title": "Price",
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2
+        },
+        "currency": {
+          "@Common.Label": "Currency",
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "default": {
+            "val": "EUR"
+          }
+        },
+        "orders": {
+          "type": "cds.Association",
+          "cardinality": {
+            "max": "*"
+          },
+          "target": "bookshop.CustomerService.Orders",
+          "on": [
+            {
+              "ref": [
+                "orders",
+                "book"
+              ]
+            },
+            "=",
+            {
+              "ref": [
+                "$self"
+              ]
+            }
+          ]
+        },
+        "criticality": {
+          "@UI.Hidden": true,
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 3
+              },
+              "end"
+            ]
+          }
+        },
+        "stockStatus": {
+          "@title": "Availability",
+          "@Common.Label": "Availability",
+          "@Core.Computed": true,
+          "type": "cds.String",
+          "length": 20,
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": "Out of Stock"
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": "Low Stock"
+              },
+              "else",
+              {
+                "val": "In Stock"
+              },
+              "end"
+            ]
+          }
+        }
+      },
+      "actions": {
+        "orderBook": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/stock",
+            "_it/criticality",
+            "_it/stockStatus"
+          ],
+          "@Common.SideEffects.TargetEntities": [
+            {
+              "=": "_it.orders"
+            }
+          ],
+          "params": {
+            "quantity": {
+              "@title": "Quantity",
+              "@Common.FieldControl": {
+                "#": "Mandatory"
+              },
+              "type": "cds.Integer",
+              "@Common.Label": "Quantity"
+            }
+          },
+          "returns": {
+            "type": "bookshop.CustomerService.Orders"
+          }
+        }
+      },
+      "@Capabilities.DeleteRestrictions.Deletable": false,
+      "@Capabilities.InsertRestrictions.Insertable": false,
+      "@Capabilities.UpdateRestrictions.Updatable": false,
+      "projection": {
+        "from": {
+          "ref": [
+            "bookshop.Books"
+          ]
+        },
+        "columns": [
+          "*",
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 3
+              },
+              "end"
+            ],
+            "as": "criticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          },
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "=",
+              {
+                "val": 0
+              },
+              "then",
+              {
+                "val": "Out of Stock"
+              },
+              "when",
+              {
+                "ref": [
+                  "stock"
+                ]
+              },
+              "<",
+              {
+                "val": 10
+              },
+              "then",
+              {
+                "val": "Low Stock"
+              },
+              "else",
+              {
+                "val": "In Stock"
+              },
+              "end"
+            ],
+            "as": "stockStatus",
+            "cast": {
+              "type": "cds.String",
+              "length": 20
+            }
+          }
+        ]
+      }
+    },
+    "bookshop.CustomerService.Orders": {
+      "kind": "entity",
+      "@UI.CreateHidden": true,
+      "@UI.UpdateHidden": true,
+      "@UI.DeleteHidden": true,
+      "@UI.HeaderInfo.TypeName": "Order",
+      "@UI.HeaderInfo.TypeNamePlural": "My Orders",
+      "@UI.HeaderInfo.Title.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Title.Value": {
+        "=": "ID"
+      },
+      "@UI.HeaderInfo.Description.$Type": "UI.DataField",
+      "@UI.HeaderInfo.Description.Value": {
+        "=": "status"
+      },
+      "@UI.SelectionFields": [
+        {
+          "=": "status"
+        },
+        {
+          "=": "currency"
+        }
+      ],
+      "@UI.PresentationVariant.SortOrder": [
+        {
+          "$Type": "Common.SortOrderType",
+          "Property": {
+            "=": "orderDate"
+          },
+          "Descending": true
+        }
+      ],
+      "@UI.PresentationVariant.Visualizations": [
+        "@UI.LineItem"
+      ],
+      "@UI.LineItem": [
+        {
+          "$Type": "UI.DataFieldForAction",
+          "Action": "bookshop.CustomerService.cancelOrder",
+          "Label": "Cancel Order",
+          "Inline": true,
+          "@UI.Hidden": {
+            "=": "status = 'CANCELLED'",
+            "xpr": [
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              }
+            ]
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "book.title"
+          },
+          "Label": "Book Title",
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "ID"
+          },
+          "Label": "Order ID",
+          "@UI.Importance": {
+            "#": "Medium"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "quantity"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "totalAmount"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "status"
+          },
+          "Criticality": {
+            "=": "statusCriticality"
+          },
+          "CriticalityRepresentation": {
+            "#": "WithIcon"
+          },
+          "@UI.Importance": {
+            "#": "High"
+          }
+        },
+        {
+          "$Type": "UI.DataField",
+          "Value": {
+            "=": "orderDate"
+          },
+          "@UI.Importance": {
+            "#": "Medium"
+          }
+        }
+      ],
+      "elements": {
+        "ID": {
+          "@Common.Label": "Order ID",
+          "@title": "Order ID",
+          "key": true,
+          "type": "cds.UUID"
+        },
+        "book": {
+          "@Common.Label": "Book",
+          "@title": "Book",
+          "type": "cds.Association",
+          "target": "bookshop.CustomerService.Books",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "book_ID"
+            }
+          ]
+        },
+        "book_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "book",
+          "@Common.Label": "Book",
+          "@title": "Book"
+        },
+        "quantity": {
+          "@Common.Label": "Quantity",
+          "@title": "Quantity",
+          "type": "cds.Integer"
+        },
+        "orderDate": {
+          "@Common.Label": "Order Date",
+          "@cds.on.insert": {
+            "=": "$now"
+          },
+          "@title": "Order Date",
+          "type": "cds.DateTime",
+          "@Core.Computed": true
+        },
+        "status": {
+          "@Common.Label": "Status",
+          "@title": "Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "PENDING"
+          }
+        },
+        "totalAmount": {
+          "@Common.Label": "Total Amount",
+          "@Measures.ISOCurrency": {
+            "=": "currency"
+          },
+          "@title": "Total Amount",
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2
+        },
+        "currency": {
+          "@Common.Label": "Currency",
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "default": {
+            "val": "EUR"
+          }
+        },
+        "createdBy": {
+          "@Common.Label": "Ordered By",
+          "@title": "Ordered By",
+          "type": "cds.String",
+          "length": 80
+        },
+        "customerName": {
+          "@Common.Label": "Customer Name",
+          "@title": "Customer Name",
+          "type": "cds.String",
+          "length": 150
+        },
+        "deliveryAddress": {
+          "@Common.Label": "Delivery Address",
+          "@title": "Delivery Address",
+          "type": "cds.String",
+          "length": 400
+        },
+        "deliveryZone": {
+          "@Common.Label": "Zone",
+          "@title": "Zone",
+          "type": "cds.String",
+          "length": 100,
+          "default": {
+            "val": "Standard Delivery"
+          }
+        },
+        "paymentTerms": {
+          "@Common.Label": "Payment Terms",
+          "@title": "Payment Terms",
+          "type": "cds.String",
+          "length": 80,
+          "default": {
+            "val": "Immediate Payment"
+          }
+        },
+        "customerReference": {
+          "@Common.Label": "Customer Reference",
+          "@title": "Customer Reference",
+          "type": "cds.String",
+          "length": 100
+        },
+        "invoiceNumber": {
+          "@Common.Label": "Invoice Number",
+          "@title": "Invoice No.",
+          "type": "cds.String",
+          "length": 32
+        },
+        "deliveryNoteNo": {
+          "@Common.Label": "Delivery Note No.",
+          "@title": "Delivery Note No.",
+          "type": "cds.String",
+          "length": 32
+        },
+        "invoicedAt": {
+          "@Common.Label": "Invoice Date",
+          "@title": "Invoice Date",
+          "type": "cds.DateTime"
+        },
+        "invoiceStatus": {
+          "@Common.Label": "Invoice Status",
+          "@title": "Invoice Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "NOT_GENERATED"
+          }
+        },
+        "statusCriticality": {
+          "@UI.Hidden": true,
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CONFIRMED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ]
+          }
+        },
+        "invoiceCriticality": {
+          "@UI.Hidden": true,
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "ISSUED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "VOIDED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ]
+          }
+        }
+      },
+      "actions": {
+        "cancelOrder": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/status",
+            "_it/statusCriticality",
+            "_it/invoiceStatus",
+            "_it/invoiceCriticality"
+          ],
+          "@Common.SideEffects.TargetEntities": [
+            {
+              "=": "_it.book"
+            },
+            {
+              "=": "_it.book.orders"
+            }
+          ]
+        },
+        "generateInvoice": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/invoiceNumber",
+            "_it/deliveryNoteNo",
+            "_it/invoicedAt",
+            "_it/invoiceStatus",
+            "_it/invoiceCriticality"
+          ],
+          "returns": {
+            "type": "bookshop.CustomerService.Orders"
+          }
+        }
+      },
+      "projection": {
+        "from": {
+          "ref": [
+            "bookshop.Orders"
+          ]
+        },
+        "columns": [
+          "*",
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CONFIRMED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ],
+            "as": "statusCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          },
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "ISSUED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "invoiceStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "VOIDED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ],
+            "as": "invoiceCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          }
+        ]
+      }
+    },
+    "cds.outbox.Messages": {
+      "kind": "entity",
+      "elements": {
+        "ID": {
+          "key": true,
+          "type": "cds.UUID"
+        },
+        "timestamp": {
+          "type": "cds.Timestamp"
+        },
+        "target": {
+          "type": "cds.String"
+        },
+        "msg": {
+          "type": "cds.LargeString"
+        },
+        "attempts": {
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          }
+        },
+        "partition": {
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          }
+        },
+        "lastError": {
+          "type": "cds.LargeString"
+        },
+        "lastAttemptTimestamp": {
+          "type": "cds.Timestamp"
+        },
+        "status": {
+          "type": "cds.String",
+          "length": 23
+        },
+        "task": {
+          "type": "cds.String",
+          "length": 255
+        },
+        "appid": {
+          "type": "cds.String",
+          "length": 255
+        }
+      }
+    }
+  },
+  "meta": {
+    "creator": "CDS Compiler v6.9.6",
+    "compilerVersion": "6.9.6",
+    "compilerCsnFlavor": "odata",
+    "flavor": "inferred"
+  },
+  "$version": "2.0"
+}

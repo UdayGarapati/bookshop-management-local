@@ -1,0 +1,8 @@
+com\bookshop\BookshopApplication$1.class
+com\bookshop\auth\AuthController.class
+com\bookshop\auth\UserAccount.class
+com\bookshop\auth\CredentialStoreService.class
+com\bookshop\BookshopApplication$2.class
+com\bookshop\auth\CredentialStoreService$InvalidCredentialsException.class
+com\bookshop\BookshopApplication.class
+com\bookshop\auth\CredentialStoreService$DuplicateUserException.class

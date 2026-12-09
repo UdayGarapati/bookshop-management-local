@@ -1,0 +1,217 @@
+package com.bookshop;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@TestPropertySource(properties = "bookshop.credentials.file=target/test-credentials.csv")
+class BookshopApplicationTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    private MockHttpSession loginAs(String username, String password) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(String.format("{\"username\":\"%s\",\"password\":\"%s\"}", username, password)))
+            .andExpect(status().isOk())
+            .andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    @Test
+    void testAuthSignupAndRoleBasedFlows() throws Exception {
+        // Static entrypoints and UI manifests
+        mockMvc.perform(get("/index.html"))
+            .andExpect(status().is3xxRedirection());
+        mockMvc.perform(get("/bookshop-ui/webapp/index.html"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/manifest.json"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/Component.js"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/App.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/Login.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/Home.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/UserBooks.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/CustomerBooks.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/Invoices.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/controller/Home.controller.js"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/controller/Invoices.controller.js"))
+            .andExpect(status().isOk());
+
+        // Unauthenticated OData & Invoice endpoints are protected
+        mockMvc.perform(get("/odata/v4/catalog/Books"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/odata/v4/customer/Books"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/invoices"))
+            .andExpect(status().isUnauthorized());
+
+        // Sign up a new customer in CSV and prevent duplicates
+        mockMvc.perform(post("/api/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"newreader\",\"password\":\"secret12\",\"fullName\":\"New Reader\",\"role\":\"CUSTOMER\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.role", is("CUSTOMER")));
+
+        mockMvc.perform(post("/api/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"newreader\",\"password\":\"secret12\",\"fullName\":\"Dup Reader\",\"role\":\"CUSTOMER\"}"))
+            .andExpect(status().isConflict());
+
+        // Customer session can access CustomerService but is forbidden from User inventory service
+        MockHttpSession customerSession = loginAs("newreader", "secret12");
+        mockMvc.perform(get("/odata/v4/customer/Books").session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.value", hasSize(greaterThanOrEqualTo(10))));
+
+        mockMvc.perform(get("/odata/v4/catalog/Books").session(customerSession))
+            .andExpect(status().isForbidden());
+
+        // Customer updates profile address and changes password in CSV
+        mockMvc.perform(put("/api/auth/profile")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Reader Updated\",\"email\":\"reader@example.com\",\"phone\":\"9876543210\",\"address\":\"221B Baker St\",\"city\":\"London\",\"postalCode\":\"NW1\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fullName", is("Reader Updated")))
+            .andExpect(jsonPath("$.address", is("221B Baker St")))
+            .andExpect(jsonPath("$.city", is("London")));
+
+        mockMvc.perform(post("/api/auth/password")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"wrongpass\",\"newPassword\":\"newpass99\"}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/auth/password")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"secret12\",\"newPassword\":\"newpass99\"}"))
+            .andExpect(status().isOk());
+
+        customerSession = loginAs("newreader", "newpass99");
+        mockMvc.perform(get("/api/auth/me").session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.address", is("221B Baker St")));
+
+        // Customer can order, generate user-scoped invoice + PDF, and cancel via CustomerService
+        MvcResult custOrderResult = mockMvc.perform(post("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)/bookshop.CustomerService.orderBook")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantity\": 2}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("CONFIRMED")))
+            .andExpect(jsonPath("$.totalAmount", is(25.98)))
+            .andExpect(jsonPath("$.createdBy", is("newreader")))
+            .andReturn();
+
+        String custOrderId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(custOrderResult.getResponse().getContentAsString()).get("ID").asText();
+
+        mockMvc.perform(get("/api/invoices").session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items", hasSize(1)))
+            .andExpect(jsonPath("$.items[0].createdBy", is("newreader")))
+            .andExpect(jsonPath("$.items[0].invoiceStatus", is("NOT_GENERATED")));
+
+        mockMvc.perform(post("/api/invoices/" + custOrderId + "/generate")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"deliveryZone\":\"London Metro\",\"paymentTerms\":\"15 Days Credit\",\"customerReference\":\"REF-001\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.invoiceNumber", notNullValue()))
+            .andExpect(jsonPath("$.deliveryNoteNo", notNullValue()))
+            .andExpect(jsonPath("$.invoiceStatus", is("ISSUED")))
+            .andExpect(jsonPath("$.paymentTerms", is("15 Days Credit")));
+
+        MvcResult pdfResult = mockMvc.perform(get("/api/invoices/" + custOrderId + "/pdf").session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+            .andReturn();
+        byte[] pdfBytes = pdfResult.getResponse().getContentAsByteArray();
+        assertTrue(new String(pdfBytes, 0, Math.min(8, pdfBytes.length)).startsWith("%PDF-1.4"));
+
+        // Different user cannot access newreader's invoice PDF
+        MockHttpSession userSession = loginAs("user", "user123");
+        mockMvc.perform(get("/api/invoices/" + custOrderId + "/pdf").session(userSession))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/odata/v4/customer/Orders(" + custOrderId + ")/bookshop.CustomerService.cancelOrder")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/invoices").session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[0].status", is("CANCELLED")))
+            .andExpect(jsonPath("$.items[0].invoiceStatus", is("VOIDED")));
+
+        // User session can increase stock, edit stock count, and manage orders
+        mockMvc.perform(post("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)/bookshop.CatalogService.increaseStock")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantity\": 5}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stock", is(30)));
+
+        mockMvc.perform(patch("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"stock\": 25}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stock", is(25)));
+
+        // Direct order creation + insufficient stock rejection
+        mockMvc.perform(post("/odata/v4/catalog/Orders")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"book_ID\": \"0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a\", \"quantity\": 999}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)/bookshop.CatalogService.orderBook")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantity\": 3}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("CONFIRMED")))
+            .andExpect(jsonPath("$.totalAmount", is(38.97)));
+
+        mockMvc.perform(get("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")
+                .session(userSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stock", is(22)))
+            .andExpect(jsonPath("$.criticality", is(3)))
+            .andExpect(jsonPath("$.stockStatus", is("In Stock")));
+    }
+}

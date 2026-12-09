@@ -1,0 +1,118 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: bookshop-service
+  profiles:
+    active: development
+
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+
+---
+spring:
+  config:
+    activate:
+      on-profile: development
+
+  datasource:
+    url: jdbc:h2:mem:bookshop;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+    hikari:
+      maximum-pool-size: 10
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-h2.sql
+
+cds:
+  persistence:
+    sql:
+      dialect: h2
+
+logging:
+  level:
+    com.bookshop: DEBUG
+    com.sap.cds: DEBUG
+    org.springframework.transaction: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: hybrid
+
+  datasource:
+    url: ${HANA_JDBC_URL}
+    driver-class-name: com.sap.db.jdbc.Driver
+    username: ${HANA_USER}
+    password: ${HANA_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      validation-timeout: 5000
+
+  cloud:
+    foundry:
+      services:
+        hana:
+          label: hana
+          plan: hdi-shared
+
+cds:
+  persistence:
+    hana:
+      jdbc-url: ${HANA_JDBC_URL:}
+      driver-class-name: com.sap.db.jdbc.Driver
+      username: ${HANA_USER:}
+      password: ${HANA_PASSWORD:}
+
+logging:
+  level:
+    com.bookshop: INFO
+    com.sap.cds: INFO
+    org.springframework.transaction: INFO
+
+---
+spring:
+  config:
+    activate:
+      on-profile: production
+
+  datasource:
+    url: ${HANA_JDBC_URL}
+    driver-class-name: org.sap.db.jdbc.Driver
+    username: ${HANA_USER}
+    password: ${HANA_PASSWORD}
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+
+cds:
+  persistence:
+    hana:
+      jdbc-url: ${HANA_JDBC_URL:}
+      driver-class-name: com.sap.db.jdbc.Driver
+      username: ${HANA_USER:}
+      password: ${HANA_PASSWORD:}
+
+logging:
+  level:
+    com.bookshop: WARN
+    com.sap.cds: WARN

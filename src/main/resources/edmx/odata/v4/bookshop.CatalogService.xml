@@ -1,0 +1,578 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+    <edmx:Include Alias="Common" Namespace="com.sap.vocabularies.Common.v1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Core.V1.xml">
+    <edmx:Include Alias="Core" Namespace="Org.OData.Core.V1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Measures.V1.xml">
+    <edmx:Include Alias="Measures" Namespace="Org.OData.Measures.V1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/UI.xml">
+    <edmx:Include Alias="UI" Namespace="com.sap.vocabularies.UI.v1"/>
+  </edmx:Reference>
+  <edmx:DataServices>
+    <Schema Namespace="bookshop.CatalogService" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <Annotation Term="Core.Links">
+        <Collection>
+          <Record>
+            <PropertyValue Property="rel" String="author"/>
+            <PropertyValue Property="href" String="https://cap.cloud.sap"/>
+          </Record>
+        </Collection>
+      </Annotation>
+      <EntityContainer Name="EntityContainer">
+        <EntitySet Name="Books" EntityType="bookshop.CatalogService.Books">
+          <NavigationPropertyBinding Path="orders" Target="Orders"/>
+        </EntitySet>
+        <EntitySet Name="Orders" EntityType="bookshop.CatalogService.Orders">
+          <NavigationPropertyBinding Path="book" Target="Books"/>
+        </EntitySet>
+      </EntityContainer>
+      <EntityType Name="Books">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="title" Type="Edm.String" MaxLength="255"/>
+        <Property Name="author" Type="Edm.String" MaxLength="255"/>
+        <Property Name="stock" Type="Edm.Int32"/>
+        <Property Name="price" Type="Edm.Decimal" Precision="10" Scale="2"/>
+        <Property Name="currency" Type="Edm.String" MaxLength="3" DefaultValue="EUR"/>
+        <NavigationProperty Name="orders" Type="Collection(bookshop.CatalogService.Orders)" Partner="book"/>
+        <Property Name="criticality" Type="Edm.Int32"/>
+        <Property Name="stockStatus" Type="Edm.String" MaxLength="20"/>
+      </EntityType>
+      <EntityType Name="Orders">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="book" Type="bookshop.CatalogService.Books" Partner="orders">
+          <ReferentialConstraint Property="book_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="book_ID" Type="Edm.Guid"/>
+        <Property Name="quantity" Type="Edm.Int32"/>
+        <Property Name="orderDate" Type="Edm.DateTimeOffset"/>
+        <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="PENDING"/>
+        <Property Name="totalAmount" Type="Edm.Decimal" Precision="10" Scale="2"/>
+        <Property Name="currency" Type="Edm.String" MaxLength="3" DefaultValue="EUR"/>
+        <Property Name="createdBy" Type="Edm.String" MaxLength="80"/>
+        <Property Name="customerName" Type="Edm.String" MaxLength="150"/>
+        <Property Name="deliveryAddress" Type="Edm.String" MaxLength="400"/>
+        <Property Name="deliveryZone" Type="Edm.String" MaxLength="100" DefaultValue="Standard Delivery"/>
+        <Property Name="paymentTerms" Type="Edm.String" MaxLength="80" DefaultValue="Immediate Payment"/>
+        <Property Name="customerReference" Type="Edm.String" MaxLength="100"/>
+        <Property Name="invoiceNumber" Type="Edm.String" MaxLength="32"/>
+        <Property Name="deliveryNoteNo" Type="Edm.String" MaxLength="32"/>
+        <Property Name="invoicedAt" Type="Edm.DateTimeOffset"/>
+        <Property Name="invoiceStatus" Type="Edm.String" MaxLength="20" DefaultValue="NOT_GENERATED"/>
+        <Property Name="statusCriticality" Type="Edm.Int32"/>
+        <Property Name="invoiceCriticality" Type="Edm.Int32"/>
+      </EntityType>
+      <Action Name="increaseStock" IsBound="true" EntitySetPath="_it">
+        <Parameter Name="_it" Type="bookshop.CatalogService.Books"/>
+        <Parameter Name="quantity" Type="Edm.Int32"/>
+        <ReturnType Type="bookshop.CatalogService.Books"/>
+      </Action>
+      <Action Name="orderBook" IsBound="true">
+        <Parameter Name="_it" Type="bookshop.CatalogService.Books"/>
+        <Parameter Name="quantity" Type="Edm.Int32"/>
+        <ReturnType Type="bookshop.CatalogService.Orders"/>
+      </Action>
+      <Action Name="cancelOrder" IsBound="true">
+        <Parameter Name="_it" Type="bookshop.CatalogService.Orders"/>
+      </Action>
+      <Action Name="generateInvoice" IsBound="true" EntitySetPath="_it">
+        <Parameter Name="_it" Type="bookshop.CatalogService.Orders"/>
+        <ReturnType Type="bookshop.CatalogService.Orders"/>
+      </Action>
+      <Annotations Target="bookshop.CatalogService.Books">
+        <Annotation Term="UI.CreateHidden" Bool="true"/>
+        <Annotation Term="UI.UpdateHidden" Bool="false"/>
+        <Annotation Term="UI.DeleteHidden" Bool="true"/>
+        <Annotation Term="UI.HeaderInfo">
+          <Record Type="UI.HeaderInfoType">
+            <PropertyValue Property="TypeName" String="Book"/>
+            <PropertyValue Property="TypeNamePlural" String="Books Inventory"/>
+            <PropertyValue Property="Title">
+              <Record Type="UI.DataField">
+                <PropertyValue Property="Value" Path="title"/>
+              </Record>
+            </PropertyValue>
+            <PropertyValue Property="Description">
+              <Record Type="UI.DataField">
+                <PropertyValue Property="Value" Path="author"/>
+              </Record>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.SelectionFields">
+          <Collection>
+            <PropertyPath>title</PropertyPath>
+            <PropertyPath>author</PropertyPath>
+            <PropertyPath>stockStatus</PropertyPath>
+            <PropertyPath>currency</PropertyPath>
+          </Collection>
+        </Annotation>
+        <Annotation Term="UI.PresentationVariant">
+          <Record Type="UI.PresentationVariantType">
+            <PropertyValue Property="SortOrder">
+              <Collection>
+                <Record Type="Common.SortOrderType">
+                  <PropertyValue Property="Property" PropertyPath="title"/>
+                  <PropertyValue Property="Descending" Bool="false"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="Visualizations">
+              <Collection>
+                <AnnotationPath>@UI.LineItem</AnnotationPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.LineItem">
+          <Collection>
+            <Record Type="UI.DataFieldForAction">
+              <PropertyValue Property="Action" String="bookshop.CatalogService.increaseStock"/>
+              <PropertyValue Property="Label" String="Increase Stock"/>
+              <PropertyValue Property="Inline" Bool="true"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataFieldForAction">
+              <PropertyValue Property="Action" String="bookshop.CatalogService.orderBook"/>
+              <PropertyValue Property="Label" String="Order Book"/>
+              <PropertyValue Property="Inline" Bool="true"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/Medium"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="title"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="author"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="price"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="stock"/>
+              <PropertyValue Property="Criticality" Path="criticality"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="stockStatus"/>
+              <PropertyValue Property="Criticality" Path="criticality"/>
+              <PropertyValue Property="CriticalityRepresentation" EnumMember="UI.CriticalityRepresentationType/WithIcon"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+          </Collection>
+        </Annotation>
+        <Annotation Term="UI.Identification">
+          <Collection>
+            <Record Type="UI.DataFieldForAction">
+              <PropertyValue Property="Action" String="bookshop.CatalogService.increaseStock"/>
+              <PropertyValue Property="Label" String="Increase Stock"/>
+              <PropertyValue Property="Determining" Bool="false"/>
+            </Record>
+            <Record Type="UI.DataFieldForAction">
+              <PropertyValue Property="Action" String="bookshop.CatalogService.orderBook"/>
+              <PropertyValue Property="Label" String="Order Book"/>
+              <PropertyValue Property="Determining" Bool="false"/>
+            </Record>
+          </Collection>
+        </Annotation>
+        <Annotation Term="UI.DataPoint" Qualifier="Price">
+          <Record Type="UI.DataPointType">
+            <PropertyValue Property="Value" Path="price"/>
+            <PropertyValue Property="Title" String="Price"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.DataPoint" Qualifier="Stock">
+          <Record Type="UI.DataPointType">
+            <PropertyValue Property="Value" Path="stock"/>
+            <PropertyValue Property="Title" String="Available Stock"/>
+            <PropertyValue Property="Criticality" Path="criticality"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.DataPoint" Qualifier="Availability">
+          <Record Type="UI.DataPointType">
+            <PropertyValue Property="Value" Path="stockStatus"/>
+            <PropertyValue Property="Title" String="Availability"/>
+            <PropertyValue Property="Criticality" Path="criticality"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.HeaderFacets">
+          <Collection>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="PriceFacet"/>
+              <PropertyValue Property="Target" AnnotationPath="@UI.DataPoint#Price"/>
+            </Record>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="StockFacet"/>
+              <PropertyValue Property="Target" AnnotationPath="@UI.DataPoint#Stock"/>
+            </Record>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="AvailabilityFacet"/>
+              <PropertyValue Property="Target" AnnotationPath="@UI.DataPoint#Availability"/>
+            </Record>
+          </Collection>
+        </Annotation>
+        <Annotation Term="UI.FieldGroup" Qualifier="GeneralInfo">
+          <Record Type="UI.FieldGroupType">
+            <PropertyValue Property="Label" String="Book Details &amp; Stock Count"/>
+            <PropertyValue Property="Data">
+              <Collection>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="ID"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="title"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="author"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="price"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="currency"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="stock"/>
+                  <PropertyValue Property="Criticality" Path="criticality"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="stockStatus"/>
+                  <PropertyValue Property="Criticality" Path="criticality"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.Facets">
+          <Collection>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="GeneralInfoFacet"/>
+              <PropertyValue Property="Label" String="General Information"/>
+              <PropertyValue Property="Target" AnnotationPath="@UI.FieldGroup#GeneralInfo"/>
+            </Record>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="OrdersFacet"/>
+              <PropertyValue Property="Label" String="Orders"/>
+              <PropertyValue Property="Target" AnnotationPath="orders/@UI.LineItem"/>
+            </Record>
+          </Collection>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.EntityContainer/Books">
+        <Annotation Term="UI.CreateHidden" Bool="true"/>
+        <Annotation Term="UI.UpdateHidden" Bool="false"/>
+        <Annotation Term="UI.DeleteHidden" Bool="true"/>
+        <Annotation Term="UI.PresentationVariant">
+          <Record Type="UI.PresentationVariantType">
+            <PropertyValue Property="SortOrder">
+              <Collection>
+                <Record Type="Common.SortOrderType">
+                  <PropertyValue Property="Property" PropertyPath="title"/>
+                  <PropertyValue Property="Descending" Bool="false"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="Visualizations">
+              <Collection>
+                <AnnotationPath>@UI.LineItem</AnnotationPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/ID">
+        <Annotation Term="Common.Label" String="Book ID"/>
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/ReadOnly"/>
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/title">
+        <Annotation Term="Common.Label" String="Title"/>
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/ReadOnly"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/author">
+        <Annotation Term="Common.Label" String="Author"/>
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/ReadOnly"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/stock">
+        <Annotation Term="Common.Label" String="Available Stock"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/price">
+        <Annotation Term="Common.Label" String="Price"/>
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/ReadOnly"/>
+        <Annotation Term="Measures.ISOCurrency" Path="currency"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/currency">
+        <Annotation Term="Common.Label" String="Currency"/>
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/ReadOnly"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/criticality">
+        <Annotation Term="UI.Hidden" Bool="true"/>
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/stockStatus">
+        <Annotation Term="Common.Label" String="Availability"/>
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/ReadOnly"/>
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.increaseStock(bookshop.CatalogService.Books)">
+        <Annotation Term="Common.SideEffects">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <String>_it/stock</String>
+                <String>_it/criticality</String>
+                <String>_it/stockStatus</String>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.increaseStock(bookshop.CatalogService.Books)/quantity">
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/Mandatory"/>
+        <Annotation Term="Common.Label" String="Quantity to Add"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.orderBook(bookshop.CatalogService.Books)">
+        <Annotation Term="Common.SideEffects">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <String>_it/stock</String>
+                <String>_it/criticality</String>
+                <String>_it/stockStatus</String>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="TargetEntities">
+              <Collection>
+                <NavigationPropertyPath>_it/orders</NavigationPropertyPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.orderBook(bookshop.CatalogService.Books)/quantity">
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/Mandatory"/>
+        <Annotation Term="Common.Label" String="Quantity"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders">
+        <Annotation Term="UI.CreateHidden" Bool="true"/>
+        <Annotation Term="UI.UpdateHidden" Bool="true"/>
+        <Annotation Term="UI.DeleteHidden" Bool="true"/>
+        <Annotation Term="UI.HeaderInfo">
+          <Record Type="UI.HeaderInfoType">
+            <PropertyValue Property="TypeName" String="Order"/>
+            <PropertyValue Property="TypeNamePlural" String="Customer Orders"/>
+            <PropertyValue Property="Title">
+              <Record Type="UI.DataField">
+                <PropertyValue Property="Value" Path="ID"/>
+              </Record>
+            </PropertyValue>
+            <PropertyValue Property="Description">
+              <Record Type="UI.DataField">
+                <PropertyValue Property="Value" Path="status"/>
+              </Record>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.SelectionFields">
+          <Collection>
+            <PropertyPath>status</PropertyPath>
+            <PropertyPath>currency</PropertyPath>
+          </Collection>
+        </Annotation>
+        <Annotation Term="UI.PresentationVariant">
+          <Record Type="UI.PresentationVariantType">
+            <PropertyValue Property="SortOrder">
+              <Collection>
+                <Record Type="Common.SortOrderType">
+                  <PropertyValue Property="Property" PropertyPath="orderDate"/>
+                  <PropertyValue Property="Descending" Bool="true"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="Visualizations">
+              <Collection>
+                <AnnotationPath>@UI.LineItem</AnnotationPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="UI.LineItem">
+          <Collection>
+            <Record Type="UI.DataFieldForAction">
+              <PropertyValue Property="Action" String="bookshop.CatalogService.cancelOrder"/>
+              <PropertyValue Property="Label" String="Cancel Order"/>
+              <PropertyValue Property="Inline" Bool="true"/>
+              <Annotation Term="UI.Hidden">
+                <Eq>
+                  <Path>status</Path>
+                  <String>CANCELLED</String>
+                </Eq>
+              </Annotation>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="book/title"/>
+              <PropertyValue Property="Label" String="Book Title"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="ID"/>
+              <PropertyValue Property="Label" String="Order ID"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/Medium"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="quantity"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="totalAmount"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="status"/>
+              <PropertyValue Property="Criticality" Path="statusCriticality"/>
+              <PropertyValue Property="CriticalityRepresentation" EnumMember="UI.CriticalityRepresentationType/WithIcon"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/High"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Value" Path="orderDate"/>
+              <Annotation Term="UI.Importance" EnumMember="UI.ImportanceType/Medium"/>
+            </Record>
+          </Collection>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.EntityContainer/Orders">
+        <Annotation Term="UI.CreateHidden" Bool="true"/>
+        <Annotation Term="UI.UpdateHidden" Bool="true"/>
+        <Annotation Term="UI.DeleteHidden" Bool="true"/>
+        <Annotation Term="UI.PresentationVariant">
+          <Record Type="UI.PresentationVariantType">
+            <PropertyValue Property="SortOrder">
+              <Collection>
+                <Record Type="Common.SortOrderType">
+                  <PropertyValue Property="Property" PropertyPath="orderDate"/>
+                  <PropertyValue Property="Descending" Bool="true"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="Visualizations">
+              <Collection>
+                <AnnotationPath>@UI.LineItem</AnnotationPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/ID">
+        <Annotation Term="Common.Label" String="Order ID"/>
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/book">
+        <Annotation Term="Common.Label" String="Book"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/book_ID">
+        <Annotation Term="Common.Label" String="Book"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/quantity">
+        <Annotation Term="Common.Label" String="Quantity"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/orderDate">
+        <Annotation Term="Common.Label" String="Order Date"/>
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/status">
+        <Annotation Term="Common.Label" String="Status"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/totalAmount">
+        <Annotation Term="Common.Label" String="Total Amount"/>
+        <Annotation Term="Measures.ISOCurrency" Path="currency"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/currency">
+        <Annotation Term="Common.Label" String="Currency"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/createdBy">
+        <Annotation Term="Common.Label" String="Ordered By"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/customerName">
+        <Annotation Term="Common.Label" String="Customer Name"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/deliveryAddress">
+        <Annotation Term="Common.Label" String="Delivery Address"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/deliveryZone">
+        <Annotation Term="Common.Label" String="Zone"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/paymentTerms">
+        <Annotation Term="Common.Label" String="Payment Terms"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/customerReference">
+        <Annotation Term="Common.Label" String="Customer Reference"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/invoiceNumber">
+        <Annotation Term="Common.Label" String="Invoice Number"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/deliveryNoteNo">
+        <Annotation Term="Common.Label" String="Delivery Note No."/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/invoicedAt">
+        <Annotation Term="Common.Label" String="Invoice Date"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/invoiceStatus">
+        <Annotation Term="Common.Label" String="Invoice Status"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/statusCriticality">
+        <Annotation Term="UI.Hidden" Bool="true"/>
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/invoiceCriticality">
+        <Annotation Term="UI.Hidden" Bool="true"/>
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.cancelOrder(bookshop.CatalogService.Orders)">
+        <Annotation Term="Common.SideEffects">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <String>_it/status</String>
+                <String>_it/statusCriticality</String>
+                <String>_it/invoiceStatus</String>
+                <String>_it/invoiceCriticality</String>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="TargetEntities">
+              <Collection>
+                <NavigationPropertyPath>_it/book</NavigationPropertyPath>
+                <NavigationPropertyPath>_it/book/orders</NavigationPropertyPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.generateInvoice(bookshop.CatalogService.Orders)">
+        <Annotation Term="Common.SideEffects">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <String>_it/invoiceNumber</String>
+                <String>_it/deliveryNoteNo</String>
+                <String>_it/invoicedAt</String>
+                <String>_it/invoiceStatus</String>
+                <String>_it/invoiceCriticality</String>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>
