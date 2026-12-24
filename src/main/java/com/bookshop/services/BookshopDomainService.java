@@ -4,11 +4,20 @@ import com.bookshop.auth.AuthController;
 import com.bookshop.auth.CredentialStoreService;
 import com.bookshop.auth.UserAccount;
 import com.sap.cds.CdsResult;
+import com.sap.cds.ql.CQL;
+import com.sap.cds.ql.Expand;
 import com.sap.cds.ql.Insert;
+import com.sap.cds.ql.Predicate;
+import com.sap.cds.ql.RefBuilder;
 import com.sap.cds.ql.Select;
+import com.sap.cds.ql.StructuredTypeRef;
 import com.sap.cds.ql.Update;
 import com.sap.cds.ql.cqn.CqnAnalyzer;
+import com.sap.cds.ql.cqn.CqnExpand;
+import com.sap.cds.ql.cqn.CqnPredicate;
 import com.sap.cds.ql.cqn.CqnSelect;
+import com.sap.cds.ql.cqn.CqnSelectListItem;
+import com.sap.cds.ql.cqn.Modifier;
 import com.sap.cds.reflect.CdsEntity;
 import com.sap.cds.reflect.CdsModel;
 import com.sap.cds.services.ErrorStatuses;
@@ -397,6 +406,60 @@ public class BookshopDomainService {
             throw new ServiceException(ErrorStatuses.BAD_REQUEST, label + " cannot be negative");
         }
         return parsed;
+    }
+
+    public static String currentSessionUsername() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            HttpSession session = attrs.getRequest().getSession(false);
+            if (session != null && session.getAttribute(AuthController.SESSION_USER) != null) {
+                return session.getAttribute(AuthController.SESSION_USER).toString();
+            }
+        }
+        return null;
+    }
+
+    public static CqnSelect scopeOrdersByCurrentUser(CqnSelect cqn, String username) {
+        Predicate ownerFilter = CQL.get("createdBy").eq(username);
+        Optional<CqnPredicate> existingWhere = cqn.where();
+        CqnPredicate combined = existingWhere.isPresent()
+            ? CQL.and(existingWhere.get(), ownerFilter)
+            : ownerFilter;
+        return Select.copy(cqn).where(combined);
+    }
+
+    public static CqnSelect scopeExpandedOrdersByCurrentUser(CqnSelect cqn, String username) {
+        return CQL.copy(cqn, new Modifier() {
+            @Override
+            public CqnSelectListItem expand(CqnExpand expand) {
+                if ("orders".equals(expand.ref().lastSegment())) {
+                    RefBuilder<StructuredTypeRef> ref = CQL.copy(expand.ref());
+                    RefBuilder.RefSegment target = ref.targetSegment();
+                    Predicate ownerFilter = CQL.get("createdBy").eq(username);
+                    Optional<CqnPredicate> existingFilter = target.filter();
+                    target.filter(existingFilter.isPresent()
+                        ? CQL.and(existingFilter.get(), ownerFilter)
+                        : ownerFilter);
+
+                    Expand<?> filtered = expand.items().isEmpty()
+                        ? CQL.to(ref.segments()).expand()
+                        : CQL.to(ref.segments()).expand(expand.items());
+                    if (!expand.orderBy().isEmpty()) {
+                        filtered = filtered.orderBy(expand.orderBy());
+                    }
+                    if (expand.hasLimit()) {
+                        filtered = filtered.limit(expand.top(), Math.max(0L, expand.skip()));
+                    }
+                    if (expand.hasInlineCount()) {
+                        filtered = filtered.inlineCount(true);
+                    }
+                    if (expand.alias().isPresent()) {
+                        filtered = filtered.as(expand.alias().get());
+                    }
+                    return filtered;
+                }
+                return expand;
+            }
+        });
     }
 
     private static CdsEntity getRequiredEntity(CdsModel model, String entityName, String errorMessage) {

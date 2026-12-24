@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -25,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("development")
 @TestPropertySource(properties = "bookshop.credentials.file=target/test-credentials.csv")
 class BookshopApplicationTests {
 
@@ -144,6 +146,19 @@ class BookshopApplicationTests {
             .andExpect(jsonPath("$.items[0].createdBy", is("newreader")))
             .andExpect(jsonPath("$.items[0].invoiceStatus", is("NOT_GENERATED")));
 
+        // Expanded Book Orders show only orders placed by the logged-in user
+        mockMvc.perform(get("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)?$expand=orders($orderby=orderDate desc)")
+                .session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.orders", hasSize(1)))
+            .andExpect(jsonPath("$.orders[0].createdBy", is("newreader")));
+
+        MockHttpSession otherCustomerSession = loginAs("customer", "customer123");
+        mockMvc.perform(get("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)?$expand=orders($orderby=orderDate desc)")
+                .session(otherCustomerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.orders", hasSize(0)));
+
         mockMvc.perform(post("/api/invoices/" + custOrderId + "/generate")
                 .session(customerSession)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -161,10 +176,15 @@ class BookshopApplicationTests {
         byte[] pdfBytes = pdfResult.getResponse().getContentAsByteArray();
         assertTrue(new String(pdfBytes, 0, Math.min(8, pdfBytes.length)).startsWith("%PDF-1.4"));
 
-        // Different user cannot access newreader's invoice PDF
+        // Different user cannot access newreader's invoice PDF or see newreader's order in Books detail panel
         MockHttpSession userSession = loginAs("user", "user123");
         mockMvc.perform(get("/api/invoices/" + custOrderId + "/pdf").session(userSession))
             .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)?$expand=orders($orderby=orderDate desc)")
+                .session(userSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.orders", hasSize(0)));
 
         mockMvc.perform(post("/odata/v4/customer/Orders(" + custOrderId + ")/bookshop.CustomerService.cancelOrder")
                 .session(customerSession)
@@ -213,5 +233,16 @@ class BookshopApplicationTests {
             .andExpect(jsonPath("$.stock", is(22)))
             .andExpect(jsonPath("$.criticality", is(3)))
             .andExpect(jsonPath("$.stockStatus", is("In Stock")));
+
+        // Staff sees only their own order in Books($expand=orders), while CatalogService.Orders keeps storewide view
+        mockMvc.perform(get("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)?$expand=orders($orderby=orderDate desc)")
+                .session(userSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.orders", hasSize(1)))
+            .andExpect(jsonPath("$.orders[0].createdBy", is("user")));
+
+        mockMvc.perform(get("/odata/v4/catalog/Orders").session(userSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.value", hasSize(2)));
     }
 }

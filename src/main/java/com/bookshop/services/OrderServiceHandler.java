@@ -5,6 +5,7 @@ import com.sap.cds.services.ErrorStatuses;
 import com.sap.cds.services.EventContext;
 import com.sap.cds.services.ServiceException;
 import com.sap.cds.services.cds.CdsCreateEventContext;
+import com.sap.cds.services.cds.CdsReadEventContext;
 import com.sap.cds.services.cds.CdsUpdateEventContext;
 import com.sap.cds.services.cds.CqnService;
 import com.sap.cds.services.handler.EventHandler;
@@ -30,6 +31,15 @@ public class OrderServiceHandler implements EventHandler {
     public OrderServiceHandler(BookshopDomainService domain, CredentialStoreService credentialStore) {
         this.domain = domain;
         this.credentialStore = credentialStore;
+    }
+
+    @Before(event = CqnService.EVENT_READ, entity = "bookshop.CatalogService.Books")
+    public void scopeExpandedOrdersToCurrentUser(CdsReadEventContext context) {
+        String username = BookshopDomainService.currentSessionUsername();
+        if (username == null) {
+            return;
+        }
+        context.setCqn(BookshopDomainService.scopeExpandedOrdersByCurrentUser(context.getCqn(), username));
     }
 
     @Before(event = CqnService.EVENT_UPDATE, entity = "bookshop.CatalogService.Books")

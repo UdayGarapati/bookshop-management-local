@@ -1,4 +1,4 @@
-# Created at 2026-12-03T17:45:59.427
+# Created at 2026-12-24T11:04:47.889
 Boot Manifest-JAR contains absolute paths in classpath 'D:\anime\AnyDesk\bookshop-management\srv\target\test-classes'
 Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
 'other' has different root

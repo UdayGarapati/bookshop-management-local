@@ -5,7 +5,7 @@ spring:
   application:
     name: bookshop-service
   profiles:
-    active: development
+    active: pg
 
   datasource:
     hikari:
@@ -116,3 +116,29 @@ logging:
   level:
     com.bookshop: WARN
     com.sap.cds: WARN
+
+---
+spring:
+  config:
+    activate:
+      on-profile: pg
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bookshop
+    username: postgres
+    password: root
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-postgresql.sql
+      data-locations: classpath:data-postgresql.sql
+
+logging:
+  level:
+    com.bookshop: DEBUG
+    com.sap.cds: DEBUG
+    org.springframework.transaction: DEBUG
