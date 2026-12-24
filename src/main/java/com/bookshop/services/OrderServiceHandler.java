@@ -128,4 +128,18 @@ public class OrderServiceHandler implements EventHandler {
         context.put("result", invoiced);
         context.setCompleted();
     }
+
+    @On(event = "rateOrder", entity = "bookshop.CatalogService.Orders")
+    @Transactional
+    public void rateOrder(EventContext context) {
+        UUID orderId = BookshopDomainService.extractBoundEntityId(context, null, "Order ID");
+        int rating = BookshopDomainService.parseRating(context.get("rating"));
+        String username = BookshopDomainService.currentSessionUsername();
+        Map<String, Object> rated = domain.rateOrder(
+            context.getModel(), orderId, rating, username, "bookshop.CatalogService.Orders"
+        );
+        context.getMessages().success(String.format("Rating saved (%d / 5). Book rating updated.", rating));
+        context.put("result", rated);
+        context.setCompleted();
+    }
 }

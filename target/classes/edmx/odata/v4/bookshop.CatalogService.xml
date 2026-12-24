@@ -40,6 +40,10 @@
         <Property Name="stock" Type="Edm.Int32"/>
         <Property Name="price" Type="Edm.Decimal" Precision="10" Scale="2"/>
         <Property Name="currency" Type="Edm.String" MaxLength="3" DefaultValue="EUR"/>
+        <Property Name="baseRating" Type="Edm.Decimal" Precision="3" Scale="2" DefaultValue="0"/>
+        <Property Name="baseRatingCount" Type="Edm.Int32" DefaultValue="0"/>
+        <Property Name="rating" Type="Edm.Decimal" Precision="3" Scale="2" DefaultValue="0"/>
+        <Property Name="ratingCount" Type="Edm.Int32" DefaultValue="0"/>
         <NavigationProperty Name="orders" Type="Collection(bookshop.CatalogService.Orders)" Partner="book"/>
         <Property Name="criticality" Type="Edm.Int32"/>
         <Property Name="stockStatus" Type="Edm.String" MaxLength="20"/>
@@ -68,6 +72,7 @@
         <Property Name="deliveryNoteNo" Type="Edm.String" MaxLength="32"/>
         <Property Name="invoicedAt" Type="Edm.DateTimeOffset"/>
         <Property Name="invoiceStatus" Type="Edm.String" MaxLength="20" DefaultValue="NOT_GENERATED"/>
+        <Property Name="customerRating" Type="Edm.Int32"/>
         <Property Name="statusCriticality" Type="Edm.Int32"/>
         <Property Name="invoiceCriticality" Type="Edm.Int32"/>
       </EntityType>
@@ -86,6 +91,11 @@
       </Action>
       <Action Name="generateInvoice" IsBound="true" EntitySetPath="_it">
         <Parameter Name="_it" Type="bookshop.CatalogService.Orders"/>
+        <ReturnType Type="bookshop.CatalogService.Orders"/>
+      </Action>
+      <Action Name="rateOrder" IsBound="true" EntitySetPath="_it">
+        <Parameter Name="_it" Type="bookshop.CatalogService.Orders"/>
+        <Parameter Name="rating" Type="Edm.Int32"/>
         <ReturnType Type="bookshop.CatalogService.Orders"/>
       </Action>
       <Annotations Target="bookshop.CatalogService.Books">
@@ -316,6 +326,18 @@
         <Annotation Term="Common.Label" String="Currency"/>
         <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/ReadOnly"/>
       </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/baseRating">
+        <Annotation Term="Common.Label" String="Initial Rating"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/baseRatingCount">
+        <Annotation Term="Common.Label" String="Initial Rating Count"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/rating">
+        <Annotation Term="Common.Label" String="Rating"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Books/ratingCount">
+        <Annotation Term="Common.Label" String="Rating Count"/>
+      </Annotations>
       <Annotations Target="bookshop.CatalogService.Books/criticality">
         <Annotation Term="UI.Hidden" Bool="true"/>
         <Annotation Term="Core.Computed" Bool="true"/>
@@ -530,6 +552,9 @@
       <Annotations Target="bookshop.CatalogService.Orders/invoiceStatus">
         <Annotation Term="Common.Label" String="Invoice Status"/>
       </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/customerRating">
+        <Annotation Term="Common.Label" String="Customer Rating"/>
+      </Annotations>
       <Annotations Target="bookshop.CatalogService.Orders/statusCriticality">
         <Annotation Term="UI.Hidden" Bool="true"/>
         <Annotation Term="Core.Computed" Bool="true"/>
@@ -572,6 +597,27 @@
             </PropertyValue>
           </Record>
         </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.rateOrder(bookshop.CatalogService.Orders)">
+        <Annotation Term="Common.SideEffects">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <String>_it/customerRating</String>
+              </Collection>
+            </PropertyValue>
+            <PropertyValue Property="TargetEntities">
+              <Collection>
+                <NavigationPropertyPath>_it/book</NavigationPropertyPath>
+                <NavigationPropertyPath>_it/book/orders</NavigationPropertyPath>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.rateOrder(bookshop.CatalogService.Orders)/rating">
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/Mandatory"/>
+        <Annotation Term="Common.Label" String="Rating (1-5)"/>
       </Annotations>
     </Schema>
   </edmx:DataServices>

@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS bookshop_Books (
   stock INTEGER,
   price DECIMAL(10, 2),
   currency VARCHAR(3) DEFAULT 'EUR',
+  baseRating DECIMAL(3, 2) DEFAULT 0,
+  baseRatingCount INTEGER DEFAULT 0,
+  rating DECIMAL(3, 2) DEFAULT 0,
+  ratingCount INTEGER DEFAULT 0,
   PRIMARY KEY(ID)
 );
 
@@ -26,8 +30,16 @@ CREATE TABLE IF NOT EXISTS bookshop_Orders (
   deliveryNoteNo VARCHAR(32),
   invoicedAt TIMESTAMP,
   invoiceStatus VARCHAR(20) DEFAULT 'NOT_GENERATED',
+  customerRating INTEGER,
   PRIMARY KEY(ID)
 );
+
+-- Idempotent column additions for pre-existing PostgreSQL databases
+ALTER TABLE bookshop_Books ADD COLUMN IF NOT EXISTS baseRating DECIMAL(3, 2) DEFAULT 0;
+ALTER TABLE bookshop_Books ADD COLUMN IF NOT EXISTS baseRatingCount INTEGER DEFAULT 0;
+ALTER TABLE bookshop_Books ADD COLUMN IF NOT EXISTS rating DECIMAL(3, 2) DEFAULT 0;
+ALTER TABLE bookshop_Books ADD COLUMN IF NOT EXISTS ratingCount INTEGER DEFAULT 0;
+ALTER TABLE bookshop_Orders ADD COLUMN IF NOT EXISTS customerRating INTEGER;
 
 CREATE TABLE IF NOT EXISTS cds_outbox_Messages (
   ID VARCHAR(36) NOT NULL,
@@ -52,7 +64,11 @@ CREATE OR REPLACE VIEW bookshop_CatalogService_Books AS SELECT
   Books_0.price,
   Books_0.currency,
   CASE WHEN Books_0.stock = 0 THEN 1 WHEN Books_0.stock < 10 THEN 2 ELSE 3 END AS criticality,
-  CASE WHEN Books_0.stock = 0 THEN 'Out of Stock' WHEN Books_0.stock < 10 THEN 'Low Stock' ELSE 'In Stock' END AS stockStatus
+  CASE WHEN Books_0.stock = 0 THEN 'Out of Stock' WHEN Books_0.stock < 10 THEN 'Low Stock' ELSE 'In Stock' END AS stockStatus,
+  COALESCE(Books_0.baseRating, 0) AS baseRating,
+  COALESCE(Books_0.baseRatingCount, 0) AS baseRatingCount,
+  COALESCE(Books_0.rating, 0) AS rating,
+  COALESCE(Books_0.ratingCount, 0) AS ratingCount
 FROM bookshop_Books AS Books_0;
 
 CREATE OR REPLACE VIEW bookshop_CatalogService_Orders AS SELECT
@@ -74,7 +90,8 @@ CREATE OR REPLACE VIEW bookshop_CatalogService_Orders AS SELECT
   Orders_0.invoicedAt,
   Orders_0.invoiceStatus,
   CASE WHEN Orders_0.status = 'CONFIRMED' THEN 3 WHEN Orders_0.status = 'CANCELLED' THEN 1 ELSE 2 END AS statusCriticality,
-  CASE WHEN Orders_0.invoiceStatus = 'ISSUED' THEN 3 WHEN Orders_0.invoiceStatus = 'VOIDED' THEN 1 ELSE 2 END AS invoiceCriticality
+  CASE WHEN Orders_0.invoiceStatus = 'ISSUED' THEN 3 WHEN Orders_0.invoiceStatus = 'VOIDED' THEN 1 ELSE 2 END AS invoiceCriticality,
+  Orders_0.customerRating
 FROM bookshop_Orders AS Orders_0;
 
 CREATE OR REPLACE VIEW bookshop_CustomerService_Books AS SELECT
@@ -85,7 +102,11 @@ CREATE OR REPLACE VIEW bookshop_CustomerService_Books AS SELECT
   Books_0.price,
   Books_0.currency,
   CASE WHEN Books_0.stock = 0 THEN 1 WHEN Books_0.stock < 10 THEN 2 ELSE 3 END AS criticality,
-  CASE WHEN Books_0.stock = 0 THEN 'Out of Stock' WHEN Books_0.stock < 10 THEN 'Low Stock' ELSE 'In Stock' END AS stockStatus
+  CASE WHEN Books_0.stock = 0 THEN 'Out of Stock' WHEN Books_0.stock < 10 THEN 'Low Stock' ELSE 'In Stock' END AS stockStatus,
+  COALESCE(Books_0.baseRating, 0) AS baseRating,
+  COALESCE(Books_0.baseRatingCount, 0) AS baseRatingCount,
+  COALESCE(Books_0.rating, 0) AS rating,
+  COALESCE(Books_0.ratingCount, 0) AS ratingCount
 FROM bookshop_Books AS Books_0;
 
 CREATE OR REPLACE VIEW bookshop_CustomerService_Orders AS SELECT
@@ -107,5 +128,6 @@ CREATE OR REPLACE VIEW bookshop_CustomerService_Orders AS SELECT
   Orders_0.invoicedAt,
   Orders_0.invoiceStatus,
   CASE WHEN Orders_0.status = 'CONFIRMED' THEN 3 WHEN Orders_0.status = 'CANCELLED' THEN 1 ELSE 2 END AS statusCriticality,
-  CASE WHEN Orders_0.invoiceStatus = 'ISSUED' THEN 3 WHEN Orders_0.invoiceStatus = 'VOIDED' THEN 1 ELSE 2 END AS invoiceCriticality
+  CASE WHEN Orders_0.invoiceStatus = 'ISSUED' THEN 3 WHEN Orders_0.invoiceStatus = 'VOIDED' THEN 1 ELSE 2 END AS invoiceCriticality,
+  Orders_0.customerRating
 FROM bookshop_Orders AS Orders_0;

@@ -46,6 +46,42 @@
           },
           "@Common.Label": "Currency"
         },
+        "baseRating": {
+          "@title": "Initial Rating",
+          "type": "cds.Decimal",
+          "precision": 3,
+          "scale": 2,
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Initial Rating"
+        },
+        "baseRatingCount": {
+          "@title": "Initial Rating Count",
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Initial Rating Count"
+        },
+        "rating": {
+          "@title": "Rating",
+          "type": "cds.Decimal",
+          "precision": 3,
+          "scale": 2,
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Rating"
+        },
+        "ratingCount": {
+          "@title": "Rating Count",
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Rating Count"
+        },
         "orders": {
           "type": "cds.Association",
           "cardinality": {
@@ -207,6 +243,11 @@
             "val": "NOT_GENERATED"
           },
           "@Common.Label": "Invoice Status"
+        },
+        "customerRating": {
+          "@title": "Customer Rating",
+          "type": "cds.Integer",
+          "@Common.Label": "Customer Rating"
         }
       }
     },
@@ -501,6 +542,42 @@
           "default": {
             "val": "EUR"
           }
+        },
+        "baseRating": {
+          "@title": "Initial Rating",
+          "type": "cds.Decimal",
+          "precision": 3,
+          "scale": 2,
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Initial Rating"
+        },
+        "baseRatingCount": {
+          "@title": "Initial Rating Count",
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Initial Rating Count"
+        },
+        "rating": {
+          "@title": "Rating",
+          "type": "cds.Decimal",
+          "precision": 3,
+          "scale": 2,
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Rating"
+        },
+        "ratingCount": {
+          "@title": "Rating Count",
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Rating Count"
         },
         "orders": {
           "type": "cds.Association",
@@ -1018,6 +1095,11 @@
             "val": "NOT_GENERATED"
           }
         },
+        "customerRating": {
+          "@title": "Customer Rating",
+          "type": "cds.Integer",
+          "@Common.Label": "Customer Rating"
+        },
         "statusCriticality": {
           "@UI.Hidden": true,
           "@Core.Computed": true,
@@ -1134,6 +1216,34 @@
             "_it/invoiceStatus",
             "_it/invoiceCriticality"
           ],
+          "returns": {
+            "type": "bookshop.CatalogService.Orders"
+          }
+        },
+        "rateOrder": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/customerRating"
+          ],
+          "@Common.SideEffects.TargetEntities": [
+            {
+              "=": "_it.book"
+            },
+            {
+              "=": "_it.book.orders"
+            }
+          ],
+          "params": {
+            "rating": {
+              "@title": "Rating (1-5)",
+              "@Common.FieldControl": {
+                "#": "Mandatory"
+              },
+              "type": "cds.Integer",
+              "@Common.Label": "Rating (1-5)"
+            }
+          },
           "returns": {
             "type": "bookshop.CatalogService.Orders"
           }
@@ -1487,6 +1597,42 @@
           "default": {
             "val": "EUR"
           }
+        },
+        "baseRating": {
+          "@title": "Initial Rating",
+          "type": "cds.Decimal",
+          "precision": 3,
+          "scale": 2,
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Initial Rating"
+        },
+        "baseRatingCount": {
+          "@title": "Initial Rating Count",
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Initial Rating Count"
+        },
+        "rating": {
+          "@title": "Rating",
+          "type": "cds.Decimal",
+          "precision": 3,
+          "scale": 2,
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Rating"
+        },
+        "ratingCount": {
+          "@title": "Rating Count",
+          "type": "cds.Integer",
+          "default": {
+            "val": 0
+          },
+          "@Common.Label": "Rating Count"
         },
         "orders": {
           "type": "cds.Association",
@@ -1982,6 +2128,11 @@
             "val": "NOT_GENERATED"
           }
         },
+        "customerRating": {
+          "@title": "Customer Rating",
+          "type": "cds.Integer",
+          "@Common.Label": "Customer Rating"
+        },
         "statusCriticality": {
           "@UI.Hidden": true,
           "@Core.Computed": true,
@@ -2098,6 +2249,34 @@
             "_it/invoiceStatus",
             "_it/invoiceCriticality"
           ],
+          "returns": {
+            "type": "bookshop.CustomerService.Orders"
+          }
+        },
+        "rateOrder": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/customerRating"
+          ],
+          "@Common.SideEffects.TargetEntities": [
+            {
+              "=": "_it.book"
+            },
+            {
+              "=": "_it.book.orders"
+            }
+          ],
+          "params": {
+            "rating": {
+              "@title": "Rating (1-5)",
+              "@Common.FieldControl": {
+                "#": "Mandatory"
+              },
+              "type": "cds.Integer",
+              "@Common.Label": "Rating (1-5)"
+            }
+          },
           "returns": {
             "type": "bookshop.CustomerService.Orders"
           }

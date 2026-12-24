@@ -30,6 +30,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -225,6 +226,95 @@ public class BookshopDomainService {
             orderUpdates.put("invoiceStatus", "VOIDED");
         }
         db.run(Update.entity(ordersEntity).data(orderUpdates).byId(orderId));
+        recalculateBookRating(model, bookId);
+    }
+
+    public Map<String, Object> rateOrder(
+        CdsModel model,
+        UUID orderId,
+        int rating,
+        String requesterUsername,
+        String returnViewEntity
+    ) {
+        if (rating < 1 || rating > 5) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Rating must be between 1 and 5");
+        }
+        CdsEntity ordersEntity = getRequiredEntity(model, "bookshop.Orders", "Orders entity not found");
+        CdsEntity returnEntity = getRequiredEntity(model, returnViewEntity, "Orders service view not found");
+
+        Map<String, Object> order = db.run(Select.from(ordersEntity).byId(orderId)).first().orElseThrow(
+            () -> new ServiceException(ErrorStatuses.NOT_FOUND, "Order not found: " + orderId)
+        );
+
+        String createdBy = order.get("createdBy") != null ? order.get("createdBy").toString() : "";
+        if (requesterUsername != null && !createdBy.equalsIgnoreCase(requesterUsername)) {
+            throw new ServiceException(ErrorStatuses.FORBIDDEN, "You can only rate your own orders.");
+        }
+
+        if ("CANCELLED".equals(order.get("status"))) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Cannot rate a cancelled order.");
+        }
+
+        db.run(Update.entity(ordersEntity).data(Map.of("customerRating", rating)).byId(orderId));
+
+        UUID bookId = UUID.fromString(order.get("book_ID").toString());
+        recalculateBookRating(model, bookId);
+
+        Map<String, Object> updated = db.run(Select.from(returnEntity).byId(orderId)).first()
+            .<Map<String, Object>>map(HashMap::new)
+            .orElse(new HashMap<>(order));
+        updated.put("customerRating", rating);
+        attachBookSummary(model, updated);
+        return updated;
+    }
+
+    public Map<String, Object> recalculateBookRating(CdsModel model, UUID bookId) {
+        CdsEntity booksEntity = getRequiredEntity(model, "bookshop.Books", "Books entity not found");
+        CdsEntity ordersEntity = getRequiredEntity(model, "bookshop.Orders", "Orders entity not found");
+
+        Select<?> selectBook = Select.from(booksEntity)
+            .columns(b -> b.get("ID"), b -> b.get("baseRating"), b -> b.get("baseRatingCount"))
+            .byId(bookId);
+
+        Map<String, Object> book = db.run(selectBook).first().orElseThrow(
+            () -> new ServiceException(ErrorStatuses.NOT_FOUND, "Book not found: " + bookId)
+        );
+
+        int baseCount = Math.max(0, intField(book.get("baseRatingCount")));
+        BigDecimal baseRating = decimalField(book.get("baseRating"));
+        BigDecimal totalSum = baseCount > 0
+            ? baseRating.multiply(BigDecimal.valueOf(baseCount))
+            : BigDecimal.ZERO;
+        int totalCount = baseCount;
+
+        Select<?> selectOrders = Select.from(ordersEntity)
+            .columns(o -> o.get("customerRating"), o -> o.get("status"))
+            .where(o -> o.get("book_ID").eq(bookId.toString()));
+
+        for (Map<String, Object> row : db.run(selectOrders)) {
+            if ("CANCELLED".equals(row.get("status"))) {
+                continue;
+            }
+            Object ratingObj = row.get("customerRating");
+            if (ratingObj instanceof Number n) {
+                int r = n.intValue();
+                if (r >= 1 && r <= 5) {
+                    totalSum = totalSum.add(BigDecimal.valueOf(r));
+                    totalCount++;
+                }
+            }
+        }
+
+        BigDecimal avgRating = totalCount > 0
+            ? totalSum.divide(BigDecimal.valueOf(totalCount), 2, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+        Map<String, Object> ratingUpdate = Map.of(
+            "rating", avgRating,
+            "ratingCount", totalCount
+        );
+        db.run(Update.entity(booksEntity).data(ratingUpdate).byId(bookId));
+        return ratingUpdate;
     }
 
     public Map<String, Object> generateInvoice(
@@ -392,6 +482,14 @@ public class BookshopDomainService {
         return parsed;
     }
 
+    public static int parseRating(Object value) {
+        int parsed = parsePositiveInt(value, "Rating");
+        if (parsed < 1 || parsed > 5) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Rating must be between 1 and 5");
+        }
+        return parsed;
+    }
+
     public static int parseNonNegativeInt(Object value, String label) {
         if (value == null) {
             throw new ServiceException(ErrorStatuses.BAD_REQUEST, label + " is required");
@@ -472,5 +570,22 @@ public class BookshopDomainService {
 
     private static int intField(Object value) {
         return value instanceof Number n ? n.intValue() : 0;
+    }
+
+    private static BigDecimal decimalField(Object value) {
+        if (value instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (value instanceof Number n) {
+            return BigDecimal.valueOf(n.doubleValue());
+        }
+        if (value != null) {
+            try {
+                return new BigDecimal(value.toString().trim());
+            } catch (NumberFormatException ignored) {
+                return BigDecimal.ZERO;
+            }
+        }
+        return BigDecimal.ZERO;
     }
 }

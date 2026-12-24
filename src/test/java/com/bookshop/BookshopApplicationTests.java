@@ -176,9 +176,55 @@ class BookshopApplicationTests {
         byte[] pdfBytes = pdfResult.getResponse().getContentAsByteArray();
         assertTrue(new String(pdfBytes, 0, Math.min(8, pdfBytes.length)).startsWith("%PDF-1.4"));
 
-        // Different user cannot access newreader's invoice PDF or see newreader's order in Books detail panel
+        // Verify initial baseline rating on The Great Gatsby (4.40, count 1)
+        mockMvc.perform(get("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")
+                .session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rating", is(4.4)))
+            .andExpect(jsonPath("$.ratingCount", is(1)));
+
+        // Customer rates their order: invalid rating rejected, valid 5 -> (4.40 + 5) / 2 = 4.70, update to 3 -> 3.70
+        mockMvc.perform(post("/odata/v4/customer/Orders(" + custOrderId + ")/bookshop.CustomerService.rateOrder")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\": 6}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/odata/v4/customer/Orders(" + custOrderId + ")/bookshop.CustomerService.rateOrder")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\": 5}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.customerRating", is(5)));
+
+        mockMvc.perform(get("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")
+                .session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rating", is(4.7)))
+            .andExpect(jsonPath("$.ratingCount", is(2)));
+
+        mockMvc.perform(post("/odata/v4/customer/Orders(" + custOrderId + ")/bookshop.CustomerService.rateOrder")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\": 3}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.customerRating", is(3)));
+
+        mockMvc.perform(get("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")
+                .session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rating", is(3.7)))
+            .andExpect(jsonPath("$.ratingCount", is(2)));
+
+        // Different user cannot access newreader's invoice PDF, rate newreader's order, or see newreader's order in Books detail panel
         MockHttpSession userSession = loginAs("user", "user123");
         mockMvc.perform(get("/api/invoices/" + custOrderId + "/pdf").session(userSession))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/odata/v4/catalog/Orders(" + custOrderId + ")/bookshop.CatalogService.rateOrder")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\": 1}"))
             .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)?$expand=orders($orderby=orderDate desc)")
@@ -191,6 +237,19 @@ class BookshopApplicationTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isNoContent());
+
+        // Cancelling a rated order excludes it from the book's average and blocks further rating
+        mockMvc.perform(get("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")
+                .session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.rating", is(4.4)))
+            .andExpect(jsonPath("$.ratingCount", is(1)));
+
+        mockMvc.perform(post("/odata/v4/customer/Orders(" + custOrderId + ")/bookshop.CustomerService.rateOrder")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\": 4}"))
+            .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/invoices").session(customerSession))
             .andExpect(status().isOk())
@@ -219,20 +278,34 @@ class BookshopApplicationTests {
                 .content("{\"book_ID\": \"0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a\", \"quantity\": 999}"))
             .andExpect(status().isBadRequest());
 
-        mockMvc.perform(post("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)/bookshop.CatalogService.orderBook")
+        MvcResult staffOrderResult = mockMvc.perform(post("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)/bookshop.CatalogService.orderBook")
                 .session(userSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\": 3}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status", is("CONFIRMED")))
-            .andExpect(jsonPath("$.totalAmount", is(38.97)));
+            .andExpect(jsonPath("$.totalAmount", is(38.97)))
+            .andReturn();
+
+        String staffOrderId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(staffOrderResult.getResponse().getContentAsString()).get("ID").asText();
+
+        // Staff rates their own order: (4.40 + 2) / 2 = 3.20
+        mockMvc.perform(post("/odata/v4/catalog/Orders(" + staffOrderId + ")/bookshop.CatalogService.rateOrder")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\": 2}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.customerRating", is(2)));
 
         mockMvc.perform(get("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")
                 .session(userSession))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.stock", is(22)))
             .andExpect(jsonPath("$.criticality", is(3)))
-            .andExpect(jsonPath("$.stockStatus", is("In Stock")));
+            .andExpect(jsonPath("$.stockStatus", is("In Stock")))
+            .andExpect(jsonPath("$.rating", is(3.2)))
+            .andExpect(jsonPath("$.ratingCount", is(2)));
 
         // Staff sees only their own order in Books($expand=orders), while CatalogService.Orders keeps storewide view
         mockMvc.perform(get("/odata/v4/catalog/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)?$expand=orders($orderby=orderDate desc)")
