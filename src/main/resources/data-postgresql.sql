@@ -23,3 +23,11 @@ UPDATE bookshop_Books SET baseRating = 4.50, baseRatingCount = 1, rating = 4.50,
 UPDATE bookshop_Books SET baseRating = 4.30, baseRatingCount = 1, rating = 4.30, ratingCount = 1 WHERE ID = '0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f51' AND COALESCE(baseRatingCount, 0) = 0;
 UPDATE bookshop_Books SET baseRating = 4.80, baseRatingCount = 1, rating = 4.80, ratingCount = 1 WHERE ID = '0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f52' AND COALESCE(baseRatingCount, 0) = 0;
 UPDATE bookshop_Books SET baseRating = 4.20, baseRatingCount = 1, rating = 4.20, ratingCount = 1 WHERE ID = '0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f53' AND COALESCE(baseRatingCount, 0) = 0;
+
+-- Backfill tracking metadata once for pre-existing orders
+UPDATE bookshop_Orders
+SET trackingNumber = 'TRK-' || UPPER(SUBSTRING(REPLACE(ID, '-', '') FROM 1 FOR 8)),
+    trackingStatus = CASE WHEN status = 'CANCELLED' THEN 'CANCELLED' ELSE 'ORDER_PLACED' END,
+    trackingUpdatedAt = COALESCE(orderDate, CURRENT_TIMESTAMP),
+    trackingNote = CASE WHEN status = 'CANCELLED' THEN 'Order cancelled and stock restored.' ELSE 'Order confirmed and awaiting packing.' END
+WHERE trackingNumber IS NULL OR trackingNumber = '';

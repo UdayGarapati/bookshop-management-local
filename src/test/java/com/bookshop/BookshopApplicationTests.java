@@ -65,9 +65,21 @@ class BookshopApplicationTests {
             .andExpect(status().isOk());
         mockMvc.perform(get("/bookshop-ui/webapp/view/Invoices.view.xml"))
             .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/CustomerTracking.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/CustomerSupport.view.xml"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/view/UserSupport.view.xml"))
+            .andExpect(status().isOk());
         mockMvc.perform(get("/bookshop-ui/webapp/controller/Home.controller.js"))
             .andExpect(status().isOk());
         mockMvc.perform(get("/bookshop-ui/webapp/controller/Invoices.controller.js"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/controller/CustomerTracking.controller.js"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/controller/CustomerSupport.controller.js"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/bookshop-ui/webapp/controller/UserSupport.controller.js"))
             .andExpect(status().isOk());
 
         // Unauthenticated OData & Invoice endpoints are protected
@@ -135,10 +147,15 @@ class BookshopApplicationTests {
             .andExpect(jsonPath("$.status", is("CONFIRMED")))
             .andExpect(jsonPath("$.totalAmount", is(25.98)))
             .andExpect(jsonPath("$.createdBy", is("newreader")))
+            .andExpect(jsonPath("$.trackingNumber", notNullValue()))
+            .andExpect(jsonPath("$.trackingStatus", is("ORDER_PLACED")))
             .andReturn();
 
-        String custOrderId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
-            .readTree(custOrderResult.getResponse().getContentAsString()).get("ID").asText();
+        var custOrderJson = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(custOrderResult.getResponse().getContentAsString());
+        String custOrderId = custOrderJson.get("ID").asText();
+        String custTrackingNumber = custOrderJson.get("trackingNumber").asText();
+        assertTrue(custTrackingNumber.startsWith("TRK-"));
 
         mockMvc.perform(get("/api/invoices").session(customerSession))
             .andExpect(status().isOk())
@@ -232,11 +249,101 @@ class BookshopApplicationTests {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.orders", hasSize(0)));
 
+        // Staff updates tracking status and note; customer sees updated tracking immediately
+        mockMvc.perform(post("/odata/v4/catalog/Orders(" + custOrderId + ")/bookshop.CatalogService.updateTracking")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"trackingStatus\":\"BOGUS\",\"trackingNote\":\"bad\"}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/odata/v4/catalog/Orders(" + custOrderId + ")/bookshop.CatalogService.updateTracking")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"trackingStatus\":\"SHIPPED\",\"trackingNote\":\"Dispatched from central warehouse\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.trackingStatus", is("SHIPPED")))
+            .andExpect(jsonPath("$.trackingNote", is("Dispatched from central warehouse")));
+
+        mockMvc.perform(get("/odata/v4/customer/Orders(" + custOrderId + ")")
+                .session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.trackingNumber", is(custTrackingNumber)))
+            .andExpect(jsonPath("$.trackingStatus", is("SHIPPED")))
+            .andExpect(jsonPath("$.trackingNote", is("Dispatched from central warehouse")));
+
+        // Customer connects to support team with issue/requirement (spoofed status/name overwritten by server)
+        mockMvc.perform(post("/odata/v4/customer/SupportRequests")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"order_ID\":\"" + custOrderId + "\",\"issueType\":\"Order Tracking\",\"subject\":\"ETA\",\"message\":\"\"}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/odata/v4/customer/SupportRequests")
+                .session(otherCustomerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"order_ID\":\"" + custOrderId + "\",\"issueType\":\"Order Tracking\",\"subject\":\"ETA\",\"message\":\"Trying foreign order\"}"))
+            .andExpect(status().isForbidden());
+
+        MvcResult supportResult = mockMvc.perform(post("/odata/v4/customer/SupportRequests")
+                .session(customerSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"order_ID\":\"" + custOrderId + "\",\"issueType\":\"Delivery Delay\",\"subject\":\"Need delivery update\",\"message\":\"Please confirm arrival date\",\"status\":\"RESOLVED\",\"customerName\":\"Spoof\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status", is("OPEN")))
+            .andExpect(jsonPath("$.customerName", is("Reader Updated")))
+            .andExpect(jsonPath("$.customerEmail", is("reader@example.com")))
+            .andExpect(jsonPath("$.customerPhone", is("9876543210")))
+            .andExpect(jsonPath("$.productTitle", is("The Great Gatsby")))
+            .andExpect(jsonPath("$.trackingNumber", is(custTrackingNumber)))
+            .andReturn();
+
+        String supportId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(supportResult.getResponse().getContentAsString()).get("ID").asText();
+
+        // Other customer cannot see newreader's support request
+        mockMvc.perform(get("/odata/v4/customer/SupportRequests").session(otherCustomerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.value", hasSize(0)));
+
+        // Staff sees full request with customer & product details in CatalogService and responds
+        mockMvc.perform(get("/odata/v4/catalog/SupportRequests").session(userSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.value", hasSize(1)))
+            .andExpect(jsonPath("$.value[0].customerEmail", is("reader@example.com")))
+            .andExpect(jsonPath("$.value[0].customerAddr", is("221B Baker St, London, NW1")))
+            .andExpect(jsonPath("$.value[0].productTitle", is("The Great Gatsby")))
+            .andExpect(jsonPath("$.value[0].message", is("Please confirm arrival date")));
+
+        mockMvc.perform(post("/odata/v4/catalog/SupportRequests(" + supportId + ")/bookshop.CatalogService.respondSupportRequest")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"RESOLVED\",\"staffResponse\":\"Arriving tomorrow afternoon.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("RESOLVED")))
+            .andExpect(jsonPath("$.staffResponse", is("Arriving tomorrow afternoon.")));
+
+        mockMvc.perform(get("/odata/v4/customer/SupportRequests").session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.value", hasSize(1)))
+            .andExpect(jsonPath("$.value[0].status", is("RESOLVED")))
+            .andExpect(jsonPath("$.value[0].staffResponse", is("Arriving tomorrow afternoon.")));
+
         mockMvc.perform(post("/odata/v4/customer/Orders(" + custOrderId + ")/bookshop.CustomerService.cancelOrder")
                 .session(customerSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isNoContent());
+
+        // Cancelled order sets trackingStatus to CANCELLED and blocks tracking updates
+        mockMvc.perform(get("/odata/v4/customer/Orders(" + custOrderId + ")").session(customerSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.trackingStatus", is("CANCELLED")));
+
+        mockMvc.perform(post("/odata/v4/catalog/Orders(" + custOrderId + ")/bookshop.CatalogService.updateTracking")
+                .session(userSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"trackingStatus\":\"DELIVERED\",\"trackingNote\":\"Should fail\"}"))
+            .andExpect(status().isBadRequest());
 
         // Cancelling a rated order excludes it from the book's average and blocks further rating
         mockMvc.perform(get("/odata/v4/customer/Books(0193f7d8-7c2a-4f8b-9d1e-3a5b7c9e2f4a)")

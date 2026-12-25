@@ -248,6 +248,196 @@
           "@title": "Customer Rating",
           "type": "cds.Integer",
           "@Common.Label": "Customer Rating"
+        },
+        "trackingNumber": {
+          "@title": "Tracking Number",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Tracking Number"
+        },
+        "trackingStatus": {
+          "@title": "Tracking Status",
+          "type": "cds.String",
+          "length": 30,
+          "default": {
+            "val": "ORDER_PLACED"
+          },
+          "@Common.Label": "Tracking Status"
+        },
+        "trackingUpdatedAt": {
+          "@title": "Tracking Updated",
+          "type": "cds.DateTime",
+          "@Common.Label": "Tracking Updated"
+        },
+        "trackingNote": {
+          "@title": "Tracking Note",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Tracking Note"
+        }
+      }
+    },
+    "bookshop.SupportRequests": {
+      "kind": "entity",
+      "elements": {
+        "ID": {
+          "@title": "Request ID",
+          "key": true,
+          "type": "cds.UUID",
+          "@Common.Label": "Request ID"
+        },
+        "order": {
+          "@title": "Order",
+          "type": "cds.Association",
+          "target": "bookshop.Orders",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "order_ID"
+            }
+          ],
+          "@Common.Label": "Order"
+        },
+        "order_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "order",
+          "@title": "Order",
+          "@Common.Label": "Order"
+        },
+        "book": {
+          "@title": "Product",
+          "type": "cds.Association",
+          "target": "bookshop.Books",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "book_ID"
+            }
+          ],
+          "@Common.Label": "Product"
+        },
+        "book_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "book",
+          "@title": "Product",
+          "@Common.Label": "Product"
+        },
+        "createdBy": {
+          "@title": "Username",
+          "type": "cds.String",
+          "length": 80,
+          "@Common.Label": "Username"
+        },
+        "customerName": {
+          "@title": "Customer Name",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Customer Name"
+        },
+        "customerEmail": {
+          "@title": "Customer Email",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Customer Email"
+        },
+        "customerPhone": {
+          "@title": "Customer Phone",
+          "type": "cds.String",
+          "length": 50,
+          "@Common.Label": "Customer Phone"
+        },
+        "customerAddr": {
+          "@title": "Customer Address",
+          "type": "cds.String",
+          "length": 400,
+          "@Common.Label": "Customer Address"
+        },
+        "productTitle": {
+          "@title": "Product Title",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Product Title"
+        },
+        "productAuthor": {
+          "@title": "Product Author",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Product Author"
+        },
+        "orderQty": {
+          "@title": "Quantity",
+          "type": "cds.Integer",
+          "@Common.Label": "Quantity"
+        },
+        "orderTotal": {
+          "@title": "Order Total",
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2,
+          "@Common.Label": "Order Total"
+        },
+        "orderCurrency": {
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "@Common.Label": "Currency"
+        },
+        "trackingNumber": {
+          "@title": "Tracking No.",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Tracking No."
+        },
+        "issueType": {
+          "@title": "Issue Type",
+          "type": "cds.String",
+          "length": 50,
+          "@Common.Label": "Issue Type"
+        },
+        "subject": {
+          "@title": "Subject",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Subject"
+        },
+        "message": {
+          "@title": "Issue / Requirement",
+          "type": "cds.String",
+          "length": 1000,
+          "@Common.Label": "Issue / Requirement"
+        },
+        "status": {
+          "@title": "Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "OPEN"
+          },
+          "@Common.Label": "Status"
+        },
+        "staffResponse": {
+          "@title": "Support Response",
+          "type": "cds.String",
+          "length": 1000,
+          "@Common.Label": "Support Response"
+        },
+        "createdAt": {
+          "@cds.on.insert": {
+            "=": "$now"
+          },
+          "@title": "Submitted On",
+          "type": "cds.DateTime",
+          "@Core.Computed": true,
+          "@Common.Label": "Submitted On"
+        },
+        "updatedAt": {
+          "@title": "Updated On",
+          "type": "cds.DateTime",
+          "@Common.Label": "Updated On"
         }
       }
     },
@@ -1100,6 +1290,32 @@
           "type": "cds.Integer",
           "@Common.Label": "Customer Rating"
         },
+        "trackingNumber": {
+          "@title": "Tracking Number",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Tracking Number"
+        },
+        "trackingStatus": {
+          "@title": "Tracking Status",
+          "type": "cds.String",
+          "length": 30,
+          "default": {
+            "val": "ORDER_PLACED"
+          },
+          "@Common.Label": "Tracking Status"
+        },
+        "trackingUpdatedAt": {
+          "@title": "Tracking Updated",
+          "type": "cds.DateTime",
+          "@Common.Label": "Tracking Updated"
+        },
+        "trackingNote": {
+          "@title": "Tracking Note",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Tracking Note"
+        },
         "statusCriticality": {
           "@UI.Hidden": true,
           "@Core.Computed": true,
@@ -1185,6 +1401,48 @@
               "end"
             ]
           }
+        },
+        "trackingCriticality": {
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "DELIVERED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ]
+          }
         }
       },
       "actions": {
@@ -1195,7 +1453,11 @@
             "_it/status",
             "_it/statusCriticality",
             "_it/invoiceStatus",
-            "_it/invoiceCriticality"
+            "_it/invoiceCriticality",
+            "_it/trackingStatus",
+            "_it/trackingUpdatedAt",
+            "_it/trackingNote",
+            "_it/trackingCriticality"
           ],
           "@Common.SideEffects.TargetEntities": [
             {
@@ -1242,6 +1504,36 @@
               },
               "type": "cds.Integer",
               "@Common.Label": "Rating (1-5)"
+            }
+          },
+          "returns": {
+            "type": "bookshop.CatalogService.Orders"
+          }
+        },
+        "updateTracking": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/trackingStatus",
+            "_it/trackingUpdatedAt",
+            "_it/trackingNote",
+            "_it/trackingCriticality"
+          ],
+          "params": {
+            "trackingStatus": {
+              "@title": "Tracking Status",
+              "@Common.FieldControl": {
+                "#": "Mandatory"
+              },
+              "type": "cds.String",
+              "length": 30,
+              "@Common.Label": "Tracking Status"
+            },
+            "trackingNote": {
+              "@title": "Tracking Note",
+              "type": "cds.String",
+              "length": 255,
+              "@Common.Label": "Tracking Note"
             }
           },
           "returns": {
@@ -1337,6 +1629,338 @@
               "end"
             ],
             "as": "invoiceCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          },
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "DELIVERED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ],
+            "as": "trackingCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          }
+        ]
+      }
+    },
+    "bookshop.CatalogService.SupportRequests": {
+      "kind": "entity",
+      "elements": {
+        "ID": {
+          "@title": "Request ID",
+          "key": true,
+          "type": "cds.UUID",
+          "@Common.Label": "Request ID"
+        },
+        "order": {
+          "@title": "Order",
+          "type": "cds.Association",
+          "target": "bookshop.CatalogService.Orders",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "order_ID"
+            }
+          ],
+          "@Common.Label": "Order"
+        },
+        "order_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "order",
+          "@title": "Order",
+          "@Common.Label": "Order"
+        },
+        "book": {
+          "@title": "Product",
+          "type": "cds.Association",
+          "target": "bookshop.CatalogService.Books",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "book_ID"
+            }
+          ],
+          "@Common.Label": "Product"
+        },
+        "book_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "book",
+          "@title": "Product",
+          "@Common.Label": "Product"
+        },
+        "createdBy": {
+          "@title": "Username",
+          "type": "cds.String",
+          "length": 80,
+          "@Common.Label": "Username"
+        },
+        "customerName": {
+          "@title": "Customer Name",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Customer Name"
+        },
+        "customerEmail": {
+          "@title": "Customer Email",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Customer Email"
+        },
+        "customerPhone": {
+          "@title": "Customer Phone",
+          "type": "cds.String",
+          "length": 50,
+          "@Common.Label": "Customer Phone"
+        },
+        "customerAddr": {
+          "@title": "Customer Address",
+          "type": "cds.String",
+          "length": 400,
+          "@Common.Label": "Customer Address"
+        },
+        "productTitle": {
+          "@title": "Product Title",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Product Title"
+        },
+        "productAuthor": {
+          "@title": "Product Author",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Product Author"
+        },
+        "orderQty": {
+          "@title": "Quantity",
+          "type": "cds.Integer",
+          "@Common.Label": "Quantity"
+        },
+        "orderTotal": {
+          "@title": "Order Total",
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2,
+          "@Common.Label": "Order Total"
+        },
+        "orderCurrency": {
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "@Common.Label": "Currency"
+        },
+        "trackingNumber": {
+          "@title": "Tracking No.",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Tracking No."
+        },
+        "issueType": {
+          "@title": "Issue Type",
+          "type": "cds.String",
+          "length": 50,
+          "@Common.Label": "Issue Type"
+        },
+        "subject": {
+          "@title": "Subject",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Subject"
+        },
+        "message": {
+          "@title": "Issue / Requirement",
+          "type": "cds.String",
+          "length": 1000,
+          "@Common.Label": "Issue / Requirement"
+        },
+        "status": {
+          "@title": "Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "OPEN"
+          },
+          "@Common.Label": "Status"
+        },
+        "staffResponse": {
+          "@title": "Support Response",
+          "type": "cds.String",
+          "length": 1000,
+          "@Common.Label": "Support Response"
+        },
+        "createdAt": {
+          "@cds.on.insert": {
+            "=": "$now"
+          },
+          "@title": "Submitted On",
+          "type": "cds.DateTime",
+          "@Core.Computed": true,
+          "@Common.Label": "Submitted On"
+        },
+        "updatedAt": {
+          "@title": "Updated On",
+          "type": "cds.DateTime",
+          "@Common.Label": "Updated On"
+        },
+        "statusCriticality": {
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "RESOLVED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "IN_PROGRESS"
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 1
+              },
+              "end"
+            ]
+          }
+        }
+      },
+      "actions": {
+        "respondSupportRequest": {
+          "kind": "action",
+          "@cds.odata.bindingparameter.name": "_it",
+          "@Common.SideEffects.TargetProperties": [
+            "_it/status",
+            "_it/staffResponse",
+            "_it/updatedAt",
+            "_it/statusCriticality"
+          ],
+          "params": {
+            "status": {
+              "@title": "Status",
+              "@Common.FieldControl": {
+                "#": "Mandatory"
+              },
+              "type": "cds.String",
+              "length": 20,
+              "@Common.Label": "Status"
+            },
+            "staffResponse": {
+              "@title": "Support Response",
+              "type": "cds.String",
+              "length": 1000,
+              "@Common.Label": "Support Response"
+            }
+          },
+          "returns": {
+            "type": "bookshop.CatalogService.SupportRequests"
+          }
+        }
+      },
+      "projection": {
+        "from": {
+          "ref": [
+            "bookshop.SupportRequests"
+          ]
+        },
+        "columns": [
+          "*",
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "RESOLVED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "IN_PROGRESS"
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 1
+              },
+              "end"
+            ],
+            "as": "statusCriticality",
             "cast": {
               "type": "cds.Integer"
             }
@@ -2133,6 +2757,32 @@
           "type": "cds.Integer",
           "@Common.Label": "Customer Rating"
         },
+        "trackingNumber": {
+          "@title": "Tracking Number",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Tracking Number"
+        },
+        "trackingStatus": {
+          "@title": "Tracking Status",
+          "type": "cds.String",
+          "length": 30,
+          "default": {
+            "val": "ORDER_PLACED"
+          },
+          "@Common.Label": "Tracking Status"
+        },
+        "trackingUpdatedAt": {
+          "@title": "Tracking Updated",
+          "type": "cds.DateTime",
+          "@Common.Label": "Tracking Updated"
+        },
+        "trackingNote": {
+          "@title": "Tracking Note",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Tracking Note"
+        },
         "statusCriticality": {
           "@UI.Hidden": true,
           "@Core.Computed": true,
@@ -2218,6 +2868,48 @@
               "end"
             ]
           }
+        },
+        "trackingCriticality": {
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "DELIVERED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ]
+          }
         }
       },
       "actions": {
@@ -2228,7 +2920,11 @@
             "_it/status",
             "_it/statusCriticality",
             "_it/invoiceStatus",
-            "_it/invoiceCriticality"
+            "_it/invoiceCriticality",
+            "_it/trackingStatus",
+            "_it/trackingUpdatedAt",
+            "_it/trackingNote",
+            "_it/trackingCriticality"
           ],
           "@Common.SideEffects.TargetEntities": [
             {
@@ -2370,6 +3066,306 @@
               "end"
             ],
             "as": "invoiceCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          },
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "DELIVERED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "trackingStatus"
+                ]
+              },
+              "=",
+              {
+                "val": "CANCELLED"
+              },
+              "then",
+              {
+                "val": 1
+              },
+              "else",
+              {
+                "val": 2
+              },
+              "end"
+            ],
+            "as": "trackingCriticality",
+            "cast": {
+              "type": "cds.Integer"
+            }
+          }
+        ]
+      }
+    },
+    "bookshop.CustomerService.SupportRequests": {
+      "kind": "entity",
+      "elements": {
+        "ID": {
+          "@title": "Request ID",
+          "key": true,
+          "type": "cds.UUID",
+          "@Common.Label": "Request ID"
+        },
+        "order": {
+          "@title": "Order",
+          "type": "cds.Association",
+          "target": "bookshop.CustomerService.Orders",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "order_ID"
+            }
+          ],
+          "@Common.Label": "Order"
+        },
+        "order_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "order",
+          "@title": "Order",
+          "@Common.Label": "Order"
+        },
+        "book": {
+          "@title": "Product",
+          "type": "cds.Association",
+          "target": "bookshop.CustomerService.Books",
+          "keys": [
+            {
+              "ref": [
+                "ID"
+              ],
+              "$generatedFieldName": "book_ID"
+            }
+          ],
+          "@Common.Label": "Product"
+        },
+        "book_ID": {
+          "type": "cds.UUID",
+          "@odata.foreignKey4": "book",
+          "@title": "Product",
+          "@Common.Label": "Product"
+        },
+        "createdBy": {
+          "@title": "Username",
+          "type": "cds.String",
+          "length": 80,
+          "@Common.Label": "Username"
+        },
+        "customerName": {
+          "@title": "Customer Name",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Customer Name"
+        },
+        "customerEmail": {
+          "@title": "Customer Email",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Customer Email"
+        },
+        "customerPhone": {
+          "@title": "Customer Phone",
+          "type": "cds.String",
+          "length": 50,
+          "@Common.Label": "Customer Phone"
+        },
+        "customerAddr": {
+          "@title": "Customer Address",
+          "type": "cds.String",
+          "length": 400,
+          "@Common.Label": "Customer Address"
+        },
+        "productTitle": {
+          "@title": "Product Title",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Product Title"
+        },
+        "productAuthor": {
+          "@title": "Product Author",
+          "type": "cds.String",
+          "length": 255,
+          "@Common.Label": "Product Author"
+        },
+        "orderQty": {
+          "@title": "Quantity",
+          "type": "cds.Integer",
+          "@Common.Label": "Quantity"
+        },
+        "orderTotal": {
+          "@title": "Order Total",
+          "type": "cds.Decimal",
+          "precision": 10,
+          "scale": 2,
+          "@Common.Label": "Order Total"
+        },
+        "orderCurrency": {
+          "@title": "Currency",
+          "type": "cds.String",
+          "length": 3,
+          "@Common.Label": "Currency"
+        },
+        "trackingNumber": {
+          "@title": "Tracking No.",
+          "type": "cds.String",
+          "length": 32,
+          "@Common.Label": "Tracking No."
+        },
+        "issueType": {
+          "@title": "Issue Type",
+          "type": "cds.String",
+          "length": 50,
+          "@Common.Label": "Issue Type"
+        },
+        "subject": {
+          "@title": "Subject",
+          "type": "cds.String",
+          "length": 150,
+          "@Common.Label": "Subject"
+        },
+        "message": {
+          "@title": "Issue / Requirement",
+          "type": "cds.String",
+          "length": 1000,
+          "@Common.Label": "Issue / Requirement"
+        },
+        "status": {
+          "@title": "Status",
+          "type": "cds.String",
+          "length": 20,
+          "default": {
+            "val": "OPEN"
+          },
+          "@Common.Label": "Status"
+        },
+        "staffResponse": {
+          "@title": "Support Response",
+          "type": "cds.String",
+          "length": 1000,
+          "@Common.Label": "Support Response"
+        },
+        "createdAt": {
+          "@cds.on.insert": {
+            "=": "$now"
+          },
+          "@title": "Submitted On",
+          "type": "cds.DateTime",
+          "@Core.Computed": true,
+          "@Common.Label": "Submitted On"
+        },
+        "updatedAt": {
+          "@title": "Updated On",
+          "type": "cds.DateTime",
+          "@Common.Label": "Updated On"
+        },
+        "statusCriticality": {
+          "@Core.Computed": true,
+          "type": "cds.Integer",
+          "$calc": {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "RESOLVED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "IN_PROGRESS"
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 1
+              },
+              "end"
+            ]
+          }
+        }
+      },
+      "projection": {
+        "from": {
+          "ref": [
+            "bookshop.SupportRequests"
+          ]
+        },
+        "columns": [
+          "*",
+          {
+            "xpr": [
+              "case",
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "RESOLVED"
+              },
+              "then",
+              {
+                "val": 3
+              },
+              "when",
+              {
+                "ref": [
+                  "status"
+                ]
+              },
+              "=",
+              {
+                "val": "IN_PROGRESS"
+              },
+              "then",
+              {
+                "val": 2
+              },
+              "else",
+              {
+                "val": 1
+              },
+              "end"
+            ],
+            "as": "statusCriticality",
             "cast": {
               "type": "cds.Integer"
             }

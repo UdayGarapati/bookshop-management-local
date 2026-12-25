@@ -37,16 +37,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Shared domain operations for inventory management, user-scoped orders, and invoice lifecycle.
+ * Shared domain operations for inventory management, user-scoped orders, invoice lifecycle, tracking, and support requests.
  */
 @Service
 public class BookshopDomainService {
 
     private static final AtomicInteger INVOICE_SEQ = new AtomicInteger(101);
+    private static final Set<String> ALLOWED_TRACKING_STATUSES = Set.of(
+        "ORDER_PLACED", "PACKED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"
+    );
+    private static final Set<String> ALLOWED_SUPPORT_STATUSES = Set.of(
+        "OPEN", "IN_PROGRESS", "RESOLVED"
+    );
 
     private final PersistenceService db;
 
@@ -153,6 +160,10 @@ public class BookshopDomainService {
         orderData.put("paymentTerms", resolved.paymentTerms());
         orderData.put("customerReference", resolved.customerReference());
         orderData.put("invoiceStatus", "NOT_GENERATED");
+        orderData.put("trackingNumber", generateTrackingNumber());
+        orderData.put("trackingStatus", "ORDER_PLACED");
+        orderData.put("trackingUpdatedAt", Instant.now());
+        orderData.put("trackingNote", "Order confirmed and awaiting packing.");
         return orderData;
     }
 
@@ -222,11 +233,215 @@ public class BookshopDomainService {
 
         Map<String, Object> orderUpdates = new HashMap<>();
         orderUpdates.put("status", "CANCELLED");
+        orderUpdates.put("trackingStatus", "CANCELLED");
+        orderUpdates.put("trackingUpdatedAt", Instant.now());
+        orderUpdates.put("trackingNote", "Order cancelled and stock restored.");
         if ("ISSUED".equals(order.get("invoiceStatus"))) {
             orderUpdates.put("invoiceStatus", "VOIDED");
         }
         db.run(Update.entity(ordersEntity).data(orderUpdates).byId(orderId));
         recalculateBookRating(model, bookId);
+    }
+
+    public Map<String, Object> updateOrderTracking(
+        CdsModel model,
+        UUID orderId,
+        String rawTrackingStatus,
+        String rawNote
+    ) {
+        String trackingStatus = rawTrackingStatus != null ? rawTrackingStatus.trim().toUpperCase() : "";
+        if (!ALLOWED_TRACKING_STATUSES.contains(trackingStatus)) {
+            throw new ServiceException(
+                ErrorStatuses.BAD_REQUEST,
+                "Invalid tracking status. Allowed: ORDER_PLACED, PACKED, SHIPPED, OUT_FOR_DELIVERY, DELIVERED."
+            );
+        }
+
+        CdsEntity ordersEntity = getRequiredEntity(model, "bookshop.Orders", "Orders entity not found");
+        CdsEntity catalogOrdersView = getRequiredEntity(model, "bookshop.CatalogService.Orders", "Catalog Orders view not found");
+
+        Map<String, Object> order = db.run(Select.from(ordersEntity).byId(orderId)).first().orElseThrow(
+            () -> new ServiceException(ErrorStatuses.NOT_FOUND, "Order not found: " + orderId)
+        );
+        if ("CANCELLED".equals(order.get("status"))) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Cannot update tracking for a cancelled order.");
+        }
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("trackingStatus", trackingStatus);
+        updates.put("trackingUpdatedAt", Instant.now());
+        if (order.get("trackingNumber") == null || order.get("trackingNumber").toString().isBlank()) {
+            updates.put("trackingNumber", generateTrackingNumber());
+        }
+        String note = rawNote != null ? rawNote.trim() : "";
+        if (!note.isEmpty()) {
+            updates.put("trackingNote", note.length() > 255 ? note.substring(0, 255) : note);
+        } else {
+            updates.put("trackingNote", defaultTrackingNote(trackingStatus));
+        }
+
+        db.run(Update.entity(ordersEntity).data(updates).byId(orderId));
+
+        Map<String, Object> refreshed = db.run(Select.from(catalogOrdersView).byId(orderId)).first()
+            .<Map<String, Object>>map(HashMap::new)
+            .orElse(new HashMap<>(order));
+        attachBookSummary(model, refreshed);
+        return refreshed;
+    }
+
+    public void prepareSupportRequest(
+        CdsModel model,
+        Map<String, Object> data,
+        CredentialStoreService credentialStore
+    ) {
+        String message = data.get("message") != null ? data.get("message").toString().trim() : "";
+        if (message.isEmpty()) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Please describe your issue or requirement.");
+        }
+        if (message.length() > 1000) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Message must be 1000 characters or fewer.");
+        }
+
+        String issueType = data.get("issueType") != null && !data.get("issueType").toString().isBlank()
+            ? data.get("issueType").toString().trim()
+            : "General Inquiry";
+        String subject = data.get("subject") != null && !data.get("subject").toString().isBlank()
+            ? data.get("subject").toString().trim()
+            : issueType;
+        if (subject.length() > 150) {
+            subject = subject.substring(0, 150);
+        }
+
+        OrderOwnerContext owner = OrderOwnerContext.fromSession(credentialStore);
+        String email = "";
+        String phone = "";
+        String addr = owner.deliveryAddress();
+        if (credentialStore != null) {
+            try {
+                Optional<UserAccount> accOpt = credentialStore.findByUsername(owner.username());
+                if (accOpt.isPresent()) {
+                    UserAccount acc = accOpt.get();
+                    email = acc.email() != null ? acc.email().trim() : "";
+                    phone = acc.phone() != null ? acc.phone().trim() : "";
+                    addr = OrderOwnerContext.formatAccountAddress(acc);
+                }
+            } catch (Exception ignored) {
+                // Keep defaults cleanly
+            }
+        }
+
+        data.put("createdBy", owner.username());
+        data.put("customerName", owner.customerName());
+        data.put("customerEmail", email);
+        data.put("customerPhone", phone);
+        data.put("customerAddr", addr);
+        data.put("issueType", issueType.length() > 50 ? issueType.substring(0, 50) : issueType);
+        data.put("subject", subject);
+        data.put("message", message);
+        data.put("status", "OPEN");
+        data.put("staffResponse", "");
+        Instant now = Instant.now();
+        data.put("createdAt", now);
+        data.put("updatedAt", now);
+
+        CdsEntity booksEntity = getRequiredEntity(model, "bookshop.Books", "Books entity not found");
+        Object rawOrderId = data.get("order_ID");
+        Object rawBookId = data.get("book_ID");
+
+        if (rawOrderId != null && !rawOrderId.toString().isBlank()) {
+            UUID orderId = parseUuid(rawOrderId, "Order ID");
+            CdsEntity ordersEntity = getRequiredEntity(model, "bookshop.Orders", "Orders entity not found");
+            Map<String, Object> order = db.run(Select.from(ordersEntity).byId(orderId)).first().orElseThrow(
+                () -> new ServiceException(ErrorStatuses.NOT_FOUND, "Order not found: " + orderId)
+            );
+            String createdBy = order.get("createdBy") != null ? order.get("createdBy").toString() : "";
+            if (!"system".equals(owner.username()) && !createdBy.equalsIgnoreCase(owner.username())) {
+                throw new ServiceException(ErrorStatuses.FORBIDDEN, "You can only link your own orders to a support request.");
+            }
+            data.put("order_ID", orderId.toString());
+            data.put("orderQty", intField(order.get("quantity")));
+            data.put("orderTotal", decimalField(order.get("totalAmount")));
+            data.put("orderCurrency", order.get("currency") != null ? order.get("currency").toString() : "EUR");
+            data.put("trackingNumber", order.get("trackingNumber") != null ? order.get("trackingNumber").toString() : "");
+            if (order.get("book_ID") != null) {
+                UUID bookId = UUID.fromString(order.get("book_ID").toString());
+                data.put("book_ID", bookId.toString());
+                db.run(Select.from(booksEntity).byId(bookId)).first().ifPresent(book -> {
+                    data.put("productTitle", book.get("title"));
+                    data.put("productAuthor", book.get("author"));
+                });
+            }
+            if ((data.get("customerAddr") == null || data.get("customerAddr").toString().isBlank())
+                && order.get("deliveryAddress") != null) {
+                data.put("customerAddr", order.get("deliveryAddress").toString());
+            }
+        } else if (rawBookId != null && !rawBookId.toString().isBlank()) {
+            UUID bookId = parseUuid(rawBookId, "Book ID");
+            Map<String, Object> book = db.run(Select.from(booksEntity).byId(bookId)).first().orElseThrow(
+                () -> new ServiceException(ErrorStatuses.NOT_FOUND, "Book not found: " + bookId)
+            );
+            data.put("book_ID", bookId.toString());
+            data.put("productTitle", book.get("title"));
+            data.put("productAuthor", book.get("author"));
+            data.remove("order_ID");
+        } else {
+            data.remove("order_ID");
+            data.remove("book_ID");
+        }
+    }
+
+    public Map<String, Object> respondSupportRequest(
+        CdsModel model,
+        UUID requestId,
+        String rawStatus,
+        String rawResponse
+    ) {
+        String status = rawStatus != null ? rawStatus.trim().toUpperCase() : "";
+        if (!ALLOWED_SUPPORT_STATUSES.contains(status)) {
+            throw new ServiceException(
+                ErrorStatuses.BAD_REQUEST,
+                "Invalid support status. Allowed: OPEN, IN_PROGRESS, RESOLVED."
+            );
+        }
+
+        CdsEntity supportEntity = getRequiredEntity(model, "bookshop.SupportRequests", "SupportRequests entity not found");
+        CdsEntity catalogSupportView = getRequiredEntity(
+            model, "bookshop.CatalogService.SupportRequests", "Catalog SupportRequests view not found"
+        );
+
+        Map<String, Object> existing = db.run(Select.from(supportEntity).byId(requestId)).first().orElseThrow(
+            () -> new ServiceException(ErrorStatuses.NOT_FOUND, "Support request not found: " + requestId)
+        );
+
+        String responseText = rawResponse != null ? rawResponse.trim() : "";
+        if (responseText.length() > 1000) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Response must be 1000 characters or fewer.");
+        }
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("status", status);
+        updates.put("staffResponse", responseText);
+        updates.put("updatedAt", Instant.now());
+        db.run(Update.entity(supportEntity).data(updates).byId(requestId));
+
+        return db.run(Select.from(catalogSupportView).byId(requestId)).first()
+            .<Map<String, Object>>map(HashMap::new)
+            .orElse(new HashMap<>(existing));
+    }
+
+    private static String generateTrackingNumber() {
+        return "TRK-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+    }
+
+    private static String defaultTrackingNote(String trackingStatus) {
+        return switch (trackingStatus) {
+            case "ORDER_PLACED" -> "Order confirmed and awaiting packing.";
+            case "PACKED" -> "Books have been packed and ready for dispatch.";
+            case "SHIPPED" -> "Order has been shipped from the warehouse.";
+            case "OUT_FOR_DELIVERY" -> "Courier is out for delivery.";
+            case "DELIVERED" -> "Order delivered to the customer.";
+            default -> "";
+        };
     }
 
     public Map<String, Object> rateOrder(

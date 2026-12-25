@@ -31,6 +31,35 @@ CREATE TABLE IF NOT EXISTS bookshop_Orders (
   invoicedAt TIMESTAMP(0),
   invoiceStatus NVARCHAR(20) DEFAULT 'NOT_GENERATED',
   customerRating INTEGER,
+  trackingNumber NVARCHAR(32),
+  trackingStatus NVARCHAR(30) DEFAULT 'ORDER_PLACED',
+  trackingUpdatedAt TIMESTAMP(0),
+  trackingNote NVARCHAR(255),
+  PRIMARY KEY(ID)
+);
+
+CREATE TABLE IF NOT EXISTS bookshop_SupportRequests (
+  ID NVARCHAR(36) NOT NULL,
+  order_ID NVARCHAR(36),
+  book_ID NVARCHAR(36),
+  createdBy NVARCHAR(80),
+  customerName NVARCHAR(150),
+  customerEmail NVARCHAR(150),
+  customerPhone NVARCHAR(50),
+  customerAddr NVARCHAR(400),
+  productTitle NVARCHAR(255),
+  productAuthor NVARCHAR(255),
+  orderQty INTEGER,
+  orderTotal DECIMAL(10, 2),
+  orderCurrency NVARCHAR(3),
+  trackingNumber NVARCHAR(32),
+  issueType NVARCHAR(50),
+  subject NVARCHAR(150),
+  message NVARCHAR(1000),
+  status NVARCHAR(20) DEFAULT 'OPEN',
+  staffResponse NVARCHAR(1000),
+  createdAt TIMESTAMP(0),
+  updatedAt TIMESTAMP(0),
   PRIMARY KEY(ID)
 );
 
@@ -84,7 +113,12 @@ CREATE OR REPLACE VIEW bookshop_CatalogService_Orders AS SELECT
   Orders_0.invoiceStatus,
   CASE WHEN Orders_0.status = 'CONFIRMED' THEN 3 WHEN Orders_0.status = 'CANCELLED' THEN 1 ELSE 2 END AS statusCriticality,
   CASE WHEN Orders_0.invoiceStatus = 'ISSUED' THEN 3 WHEN Orders_0.invoiceStatus = 'VOIDED' THEN 1 ELSE 2 END AS invoiceCriticality,
-  Orders_0.customerRating
+  Orders_0.customerRating,
+  Orders_0.trackingNumber,
+  COALESCE(Orders_0.trackingStatus, CASE WHEN Orders_0.status = 'CANCELLED' THEN 'CANCELLED' ELSE 'ORDER_PLACED' END) AS trackingStatus,
+  Orders_0.trackingUpdatedAt,
+  Orders_0.trackingNote,
+  CASE WHEN COALESCE(Orders_0.trackingStatus, CASE WHEN Orders_0.status = 'CANCELLED' THEN 'CANCELLED' ELSE 'ORDER_PLACED' END) = 'DELIVERED' THEN 3 WHEN COALESCE(Orders_0.trackingStatus, CASE WHEN Orders_0.status = 'CANCELLED' THEN 'CANCELLED' ELSE 'ORDER_PLACED' END) = 'CANCELLED' THEN 1 ELSE 2 END AS trackingCriticality
 FROM bookshop_Orders AS Orders_0;
 
 CREATE OR REPLACE VIEW bookshop_CustomerService_Books AS SELECT
@@ -122,5 +156,61 @@ CREATE OR REPLACE VIEW bookshop_CustomerService_Orders AS SELECT
   Orders_0.invoiceStatus,
   CASE WHEN Orders_0.status = 'CONFIRMED' THEN 3 WHEN Orders_0.status = 'CANCELLED' THEN 1 ELSE 2 END AS statusCriticality,
   CASE WHEN Orders_0.invoiceStatus = 'ISSUED' THEN 3 WHEN Orders_0.invoiceStatus = 'VOIDED' THEN 1 ELSE 2 END AS invoiceCriticality,
-  Orders_0.customerRating
+  Orders_0.customerRating,
+  Orders_0.trackingNumber,
+  COALESCE(Orders_0.trackingStatus, CASE WHEN Orders_0.status = 'CANCELLED' THEN 'CANCELLED' ELSE 'ORDER_PLACED' END) AS trackingStatus,
+  Orders_0.trackingUpdatedAt,
+  Orders_0.trackingNote,
+  CASE WHEN COALESCE(Orders_0.trackingStatus, CASE WHEN Orders_0.status = 'CANCELLED' THEN 'CANCELLED' ELSE 'ORDER_PLACED' END) = 'DELIVERED' THEN 3 WHEN COALESCE(Orders_0.trackingStatus, CASE WHEN Orders_0.status = 'CANCELLED' THEN 'CANCELLED' ELSE 'ORDER_PLACED' END) = 'CANCELLED' THEN 1 ELSE 2 END AS trackingCriticality
 FROM bookshop_Orders AS Orders_0;
+
+
+CREATE OR REPLACE VIEW bookshop_CatalogService_SupportRequests AS SELECT
+  SR_0.ID,
+  SR_0.order_ID,
+  SR_0.book_ID,
+  SR_0.createdBy,
+  SR_0.customerName,
+  SR_0.customerEmail,
+  SR_0.customerPhone,
+  SR_0.customerAddr,
+  SR_0.productTitle,
+  SR_0.productAuthor,
+  SR_0.orderQty,
+  SR_0.orderTotal,
+  SR_0.orderCurrency,
+  SR_0.trackingNumber,
+  SR_0.issueType,
+  SR_0.subject,
+  SR_0.message,
+  SR_0.status,
+  SR_0.staffResponse,
+  SR_0.createdAt,
+  SR_0.updatedAt,
+  CASE WHEN SR_0.status = 'RESOLVED' THEN 3 WHEN SR_0.status = 'IN_PROGRESS' THEN 2 ELSE 1 END AS statusCriticality
+FROM bookshop_SupportRequests AS SR_0;
+
+CREATE OR REPLACE VIEW bookshop_CustomerService_SupportRequests AS SELECT
+  SR_0.ID,
+  SR_0.order_ID,
+  SR_0.book_ID,
+  SR_0.createdBy,
+  SR_0.customerName,
+  SR_0.customerEmail,
+  SR_0.customerPhone,
+  SR_0.customerAddr,
+  SR_0.productTitle,
+  SR_0.productAuthor,
+  SR_0.orderQty,
+  SR_0.orderTotal,
+  SR_0.orderCurrency,
+  SR_0.trackingNumber,
+  SR_0.issueType,
+  SR_0.subject,
+  SR_0.message,
+  SR_0.status,
+  SR_0.staffResponse,
+  SR_0.createdAt,
+  SR_0.updatedAt,
+  CASE WHEN SR_0.status = 'RESOLVED' THEN 3 WHEN SR_0.status = 'IN_PROGRESS' THEN 2 ELSE 1 END AS statusCriticality
+FROM bookshop_SupportRequests AS SR_0;

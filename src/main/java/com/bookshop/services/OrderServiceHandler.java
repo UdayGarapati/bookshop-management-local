@@ -77,6 +77,10 @@ public class OrderServiceHandler implements EventHandler {
         data.put("paymentTerms", prepared.get("paymentTerms"));
         data.put("customerReference", prepared.get("customerReference"));
         data.put("invoiceStatus", prepared.get("invoiceStatus"));
+        data.put("trackingNumber", prepared.get("trackingNumber"));
+        data.put("trackingStatus", prepared.get("trackingStatus"));
+        data.put("trackingUpdatedAt", prepared.get("trackingUpdatedAt"));
+        data.put("trackingNote", prepared.get("trackingNote"));
     }
 
     @On(event = "increaseStock", entity = "bookshop.CatalogService.Books")
@@ -140,6 +144,30 @@ public class OrderServiceHandler implements EventHandler {
         );
         context.getMessages().success(String.format("Rating saved (%d / 5). Book rating updated.", rating));
         context.put("result", rated);
+        context.setCompleted();
+    }
+
+    @On(event = "updateTracking", entity = "bookshop.CatalogService.Orders")
+    @Transactional
+    public void updateTracking(EventContext context) {
+        UUID orderId = BookshopDomainService.extractBoundEntityId(context, null, "Order ID");
+        String status = context.get("trackingStatus") != null ? context.get("trackingStatus").toString() : "";
+        String note = context.get("trackingNote") != null ? context.get("trackingNote").toString() : "";
+        Map<String, Object> updated = domain.updateOrderTracking(context.getModel(), orderId, status, note);
+        context.getMessages().success("Order tracking updated to " + status + ".");
+        context.put("result", updated);
+        context.setCompleted();
+    }
+
+    @On(event = "respondSupportRequest", entity = "bookshop.CatalogService.SupportRequests")
+    @Transactional
+    public void respondSupportRequest(EventContext context) {
+        UUID requestId = BookshopDomainService.extractBoundEntityId(context, null, "Request ID");
+        String status = context.get("status") != null ? context.get("status").toString() : "";
+        String response = context.get("staffResponse") != null ? context.get("staffResponse").toString() : "";
+        Map<String, Object> updated = domain.respondSupportRequest(context.getModel(), requestId, status, response);
+        context.getMessages().success("Support request updated.");
+        context.put("result", updated);
         context.setCompleted();
     }
 }

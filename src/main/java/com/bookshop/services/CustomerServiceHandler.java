@@ -51,6 +51,25 @@ public class CustomerServiceHandler implements EventHandler {
         context.setCqn(BookshopDomainService.scopeOrdersByCurrentUser(context.getCqn(), username));
     }
 
+    @Before(event = CqnService.EVENT_READ, entity = "bookshop.CustomerService.SupportRequests")
+    public void scopeSupportRequestsToCurrentUser(CdsReadEventContext context) {
+        String username = BookshopDomainService.currentSessionUsername();
+        if (username == null) {
+            return;
+        }
+        context.setCqn(BookshopDomainService.scopeOrdersByCurrentUser(context.getCqn(), username));
+    }
+
+    @Before(event = CqnService.EVENT_CREATE, entity = "bookshop.CustomerService.SupportRequests")
+    @Transactional
+    public void enrichSupportRequest(CdsCreateEventContext context) {
+        var entries = context.getCqn().entries();
+        if (entries.isEmpty()) {
+            throw new ServiceException(ErrorStatuses.BAD_REQUEST, "Support request payload is missing");
+        }
+        domain.prepareSupportRequest(context.getModel(), entries.get(0), credentialStore);
+    }
+
     @Before(event = CqnService.EVENT_CREATE, entity = "bookshop.CustomerService.Orders")
     @Transactional
     public void validateAndReduceStock(CdsCreateEventContext context) {
@@ -75,6 +94,10 @@ public class CustomerServiceHandler implements EventHandler {
         data.put("paymentTerms", prepared.get("paymentTerms"));
         data.put("customerReference", prepared.get("customerReference"));
         data.put("invoiceStatus", prepared.get("invoiceStatus"));
+        data.put("trackingNumber", prepared.get("trackingNumber"));
+        data.put("trackingStatus", prepared.get("trackingStatus"));
+        data.put("trackingUpdatedAt", prepared.get("trackingUpdatedAt"));
+        data.put("trackingNote", prepared.get("trackingNote"));
     }
 
     @On(event = "orderBook", entity = "bookshop.CustomerService.Books")

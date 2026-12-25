@@ -29,6 +29,10 @@
         <EntitySet Name="Orders" EntityType="bookshop.CatalogService.Orders">
           <NavigationPropertyBinding Path="book" Target="Books"/>
         </EntitySet>
+        <EntitySet Name="SupportRequests" EntityType="bookshop.CatalogService.SupportRequests">
+          <NavigationPropertyBinding Path="order" Target="Orders"/>
+          <NavigationPropertyBinding Path="book" Target="Books"/>
+        </EntitySet>
       </EntityContainer>
       <EntityType Name="Books">
         <Key>
@@ -73,8 +77,46 @@
         <Property Name="invoicedAt" Type="Edm.DateTimeOffset"/>
         <Property Name="invoiceStatus" Type="Edm.String" MaxLength="20" DefaultValue="NOT_GENERATED"/>
         <Property Name="customerRating" Type="Edm.Int32"/>
+        <Property Name="trackingNumber" Type="Edm.String" MaxLength="32"/>
+        <Property Name="trackingStatus" Type="Edm.String" MaxLength="30" DefaultValue="ORDER_PLACED"/>
+        <Property Name="trackingUpdatedAt" Type="Edm.DateTimeOffset"/>
+        <Property Name="trackingNote" Type="Edm.String" MaxLength="255"/>
         <Property Name="statusCriticality" Type="Edm.Int32"/>
         <Property Name="invoiceCriticality" Type="Edm.Int32"/>
+        <Property Name="trackingCriticality" Type="Edm.Int32"/>
+      </EntityType>
+      <EntityType Name="SupportRequests">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="order" Type="bookshop.CatalogService.Orders">
+          <ReferentialConstraint Property="order_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="order_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="book" Type="bookshop.CatalogService.Books">
+          <ReferentialConstraint Property="book_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="book_ID" Type="Edm.Guid"/>
+        <Property Name="createdBy" Type="Edm.String" MaxLength="80"/>
+        <Property Name="customerName" Type="Edm.String" MaxLength="150"/>
+        <Property Name="customerEmail" Type="Edm.String" MaxLength="150"/>
+        <Property Name="customerPhone" Type="Edm.String" MaxLength="50"/>
+        <Property Name="customerAddr" Type="Edm.String" MaxLength="400"/>
+        <Property Name="productTitle" Type="Edm.String" MaxLength="255"/>
+        <Property Name="productAuthor" Type="Edm.String" MaxLength="255"/>
+        <Property Name="orderQty" Type="Edm.Int32"/>
+        <Property Name="orderTotal" Type="Edm.Decimal" Precision="10" Scale="2"/>
+        <Property Name="orderCurrency" Type="Edm.String" MaxLength="3"/>
+        <Property Name="trackingNumber" Type="Edm.String" MaxLength="32"/>
+        <Property Name="issueType" Type="Edm.String" MaxLength="50"/>
+        <Property Name="subject" Type="Edm.String" MaxLength="150"/>
+        <Property Name="message" Type="Edm.String" MaxLength="1000"/>
+        <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="OPEN"/>
+        <Property Name="staffResponse" Type="Edm.String" MaxLength="1000"/>
+        <Property Name="createdAt" Type="Edm.DateTimeOffset"/>
+        <Property Name="updatedAt" Type="Edm.DateTimeOffset"/>
+        <Property Name="statusCriticality" Type="Edm.Int32"/>
       </EntityType>
       <Action Name="increaseStock" IsBound="true" EntitySetPath="_it">
         <Parameter Name="_it" Type="bookshop.CatalogService.Books"/>
@@ -97,6 +139,18 @@
         <Parameter Name="_it" Type="bookshop.CatalogService.Orders"/>
         <Parameter Name="rating" Type="Edm.Int32"/>
         <ReturnType Type="bookshop.CatalogService.Orders"/>
+      </Action>
+      <Action Name="updateTracking" IsBound="true" EntitySetPath="_it">
+        <Parameter Name="_it" Type="bookshop.CatalogService.Orders"/>
+        <Parameter Name="trackingStatus" Type="Edm.String" MaxLength="30"/>
+        <Parameter Name="trackingNote" Type="Edm.String" MaxLength="255"/>
+        <ReturnType Type="bookshop.CatalogService.Orders"/>
+      </Action>
+      <Action Name="respondSupportRequest" IsBound="true" EntitySetPath="_it">
+        <Parameter Name="_it" Type="bookshop.CatalogService.SupportRequests"/>
+        <Parameter Name="status" Type="Edm.String" MaxLength="20"/>
+        <Parameter Name="staffResponse" Type="Edm.String" MaxLength="1000"/>
+        <ReturnType Type="bookshop.CatalogService.SupportRequests"/>
       </Action>
       <Annotations Target="bookshop.CatalogService.Books">
         <Annotation Term="UI.CreateHidden" Bool="true"/>
@@ -555,12 +609,27 @@
       <Annotations Target="bookshop.CatalogService.Orders/customerRating">
         <Annotation Term="Common.Label" String="Customer Rating"/>
       </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/trackingNumber">
+        <Annotation Term="Common.Label" String="Tracking Number"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/trackingStatus">
+        <Annotation Term="Common.Label" String="Tracking Status"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/trackingUpdatedAt">
+        <Annotation Term="Common.Label" String="Tracking Updated"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/trackingNote">
+        <Annotation Term="Common.Label" String="Tracking Note"/>
+      </Annotations>
       <Annotations Target="bookshop.CatalogService.Orders/statusCriticality">
         <Annotation Term="UI.Hidden" Bool="true"/>
         <Annotation Term="Core.Computed" Bool="true"/>
       </Annotations>
       <Annotations Target="bookshop.CatalogService.Orders/invoiceCriticality">
         <Annotation Term="UI.Hidden" Bool="true"/>
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.Orders/trackingCriticality">
         <Annotation Term="Core.Computed" Bool="true"/>
       </Annotations>
       <Annotations Target="bookshop.CatalogService.cancelOrder(bookshop.CatalogService.Orders)">
@@ -572,6 +641,10 @@
                 <String>_it/statusCriticality</String>
                 <String>_it/invoiceStatus</String>
                 <String>_it/invoiceCriticality</String>
+                <String>_it/trackingStatus</String>
+                <String>_it/trackingUpdatedAt</String>
+                <String>_it/trackingNote</String>
+                <String>_it/trackingCriticality</String>
               </Collection>
             </PropertyValue>
             <PropertyValue Property="TargetEntities">
@@ -618,6 +691,122 @@
       <Annotations Target="bookshop.CatalogService.rateOrder(bookshop.CatalogService.Orders)/rating">
         <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/Mandatory"/>
         <Annotation Term="Common.Label" String="Rating (1-5)"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.updateTracking(bookshop.CatalogService.Orders)">
+        <Annotation Term="Common.SideEffects">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <String>_it/trackingStatus</String>
+                <String>_it/trackingUpdatedAt</String>
+                <String>_it/trackingNote</String>
+                <String>_it/trackingCriticality</String>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.updateTracking(bookshop.CatalogService.Orders)/trackingStatus">
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/Mandatory"/>
+        <Annotation Term="Common.Label" String="Tracking Status"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.updateTracking(bookshop.CatalogService.Orders)/trackingNote">
+        <Annotation Term="Common.Label" String="Tracking Note"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/ID">
+        <Annotation Term="Common.Label" String="Request ID"/>
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/order">
+        <Annotation Term="Common.Label" String="Order"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/order_ID">
+        <Annotation Term="Common.Label" String="Order"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/book">
+        <Annotation Term="Common.Label" String="Product"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/book_ID">
+        <Annotation Term="Common.Label" String="Product"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/createdBy">
+        <Annotation Term="Common.Label" String="Username"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/customerName">
+        <Annotation Term="Common.Label" String="Customer Name"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/customerEmail">
+        <Annotation Term="Common.Label" String="Customer Email"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/customerPhone">
+        <Annotation Term="Common.Label" String="Customer Phone"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/customerAddr">
+        <Annotation Term="Common.Label" String="Customer Address"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/productTitle">
+        <Annotation Term="Common.Label" String="Product Title"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/productAuthor">
+        <Annotation Term="Common.Label" String="Product Author"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/orderQty">
+        <Annotation Term="Common.Label" String="Quantity"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/orderTotal">
+        <Annotation Term="Common.Label" String="Order Total"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/orderCurrency">
+        <Annotation Term="Common.Label" String="Currency"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/trackingNumber">
+        <Annotation Term="Common.Label" String="Tracking No."/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/issueType">
+        <Annotation Term="Common.Label" String="Issue Type"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/subject">
+        <Annotation Term="Common.Label" String="Subject"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/message">
+        <Annotation Term="Common.Label" String="Issue / Requirement"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/status">
+        <Annotation Term="Common.Label" String="Status"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/staffResponse">
+        <Annotation Term="Common.Label" String="Support Response"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/createdAt">
+        <Annotation Term="Core.Computed" Bool="true"/>
+        <Annotation Term="Common.Label" String="Submitted On"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/updatedAt">
+        <Annotation Term="Common.Label" String="Updated On"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.SupportRequests/statusCriticality">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.respondSupportRequest(bookshop.CatalogService.SupportRequests)">
+        <Annotation Term="Common.SideEffects">
+          <Record Type="Common.SideEffectsType">
+            <PropertyValue Property="TargetProperties">
+              <Collection>
+                <String>_it/status</String>
+                <String>_it/staffResponse</String>
+                <String>_it/updatedAt</String>
+                <String>_it/statusCriticality</String>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.respondSupportRequest(bookshop.CatalogService.SupportRequests)/status">
+        <Annotation Term="Common.FieldControl" EnumMember="Common.FieldControlType/Mandatory"/>
+        <Annotation Term="Common.Label" String="Status"/>
+      </Annotations>
+      <Annotations Target="bookshop.CatalogService.respondSupportRequest(bookshop.CatalogService.SupportRequests)/staffResponse">
+        <Annotation Term="Common.Label" String="Support Response"/>
       </Annotations>
     </Schema>
   </edmx:DataServices>
